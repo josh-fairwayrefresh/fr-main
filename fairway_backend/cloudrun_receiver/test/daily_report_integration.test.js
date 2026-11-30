@@ -10,6 +10,7 @@ const { captureDailyReport } = require('../lib/daily_report_snapshot');
 const { deliveryAttachments } = require('../lib/daily_report_store');
 const { runControlledReportValidation, COLLECTION: VALIDATION_COLLECTION } =
   require('../lib/daily_report_validation');
+const { LEASE_MS } = require('../lib/daily_report_delivery');
 const { runDailyReportTick, durableAlert } = require('../lib/daily_report_worker');
 const { createDailyReportsHandler } = require('../daily_reports');
 const { closeShift, selectShift } = require('../lib/inventory');
@@ -321,6 +322,53 @@ test('controlled validation sends one historical 10 PM report without touching o
   const duplicate = await runControlledReportValidation(db, body, settings);
   assert.equal(duplicate.state, 'sent');
   assert.equal(duplicate.reused, true);
+  assert.equal(messages.length, 1);
+});
+
+test('controlled validation marks an interrupted send uncertain and never replays it', async () => {
+  const { db } = await fixture(HistoricalFirestore);
+  const localDate = '2026-11-28';
+  const boundary = Timestamp.fromDate(tenPm(localDate, 'America/Los_Angeles'));
+  db.checkpoint(boundary);
+  const messages = [];
+  let alerts = 0;
+  const settings = {
+    customerId: 'CUST-0001',
+    serviceId: 'cart',
+    localDate,
+    store: memoryStore(),
+    getAccessToken: async () => 'synthetic-token',
+    now: () => at,
+    alert: async () => { alerts++; },
+    fetchImpl: async (_url, request) => {
+      messages.push(request.body);
+      return { ok: true, json: async () => ({ id: 'validation-message' }) };
+    },
+  };
+  const body = { mode: 'controlled_validation', customer_id: 'CUST-0001',
+    service_id: 'cart', local_date: localDate };
+
+  assert.equal((await runControlledReportValidation(db, body, settings)).state, 'sent');
+  const run = (await db.collection(VALIDATION_COLLECTION).get()).docs[0];
+  await run.ref.update({ state: 'sending', lease_id: 'active', sending_started_at: at });
+
+  const activeSend = await runControlledReportValidation(db, body, settings);
+  assert.equal(activeSend.state, 'sending');
+  assert.equal(alerts, 0);
+  assert.equal(messages.length, 1);
+
+  await run.ref.update({
+    sending_started_at: new Date(at.getTime() - LEASE_MS - 1),
+  });
+  const interruptedSend = await runControlledReportValidation(db, body, settings);
+  assert.equal(interruptedSend.state, 'uncertain');
+  assert.equal(alerts, 1);
+  assert.equal(messages.length, 1);
+
+  const retry = await runControlledReportValidation(db, body, settings);
+  assert.equal(retry.state, 'uncertain');
+  assert.equal(retry.reused, true);
+  assert.equal(alerts, 1);
   assert.equal(messages.length, 1);
 });
 

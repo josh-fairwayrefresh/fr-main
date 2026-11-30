@@ -108,6 +108,12 @@ async function runControlledReportValidation(db, body, {
       snapshotTime(existingJob).toMillis() !== Timestamp.fromDate(boundary).toMillis())) {
     reject(409, 'controlled_validation_identity_conflict');
   }
+  if (existing.exists && existingJob?.state === 'sending') {
+    await markAbandonedSendUncertain(db, ref, { now: startedAt, alert });
+    const final = (await ref.get()).data();
+    return { state: final.state, local_date: request.localDate, snapshot_at: boundary.toISOString(),
+      reused: true };
+  }
   if (existing.exists && existingJob?.state !== 'pending' && existingJob?.state !== 'preparing') {
     return { state: existingJob.state, local_date: request.localDate, snapshot_at: boundary.toISOString(),
       reused: true };
