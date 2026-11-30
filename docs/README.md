@@ -62,6 +62,14 @@ review or invoke credential commissioning. The
 [restart handoff](DEPLOYMENT_GUIDE.md#version-6a-field-deployment-suspension-and-restart-2026-11-15)
 owns the unchanged procedure and execution boundaries.
 
+Daily BevCart Reports are source-complete and integrated into `main` through
+PR #44. Source commit `2d1e6b3890b7e11fcfc7a698a03aca90cc79c2b7` is included in
+merge commit `04f5dfc72930ec3cb86ea1bf08c633a61e045fca`. Production deployment,
+Workspace credential provisioning, Customer activation, live email and alert
+validation remain controlled release prerequisites; none was performed. See
+the [prepared release](DEPLOYMENT_GUIDE.md#daily-bevcart-reports--prepared-release)
+and [open/deferred status](feature_backlog.md).
+
 ## Historical Release Summaries
 
 The following summaries describe their recorded release dates, not current
