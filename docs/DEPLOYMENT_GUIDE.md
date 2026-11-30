@@ -94,6 +94,7 @@ Do not deploy another receiver/notifier revision for this capability.
 | Runtime | Existing production project `savvy-kit-496703-r5`; `FAIRWAY_ENV=production`, `FAIRWAY_GCP_PROJECT` and `GOOGLE_CLOUD_PROJECT` explicitly match |
 | Service environment | `FAIRWAY_SERVICE_MODE=admin`, `FAIRWAY_OPERATIONAL_STORAGE=customer`; retain the canonical Admin origins in `FAIRWAY_ALLOWED_ORIGIN` to satisfy the shared runtime validator |
 | Delivery gate | `FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED=false` until controlled activation; true is required to invoke the worker |
+| Controlled delivery validation | Temporary report-only test while the normal delivery gate is `false`; see step 4. |
 | Caller | `FAIRWAY_DAILY_REPORT_SCHEDULER_EMAIL` is a dedicated Scheduler service-account email; no browser/Admin identity substitutes |
 | Audience | `FAIRWAY_DAILY_REPORT_AUDIENCE` exactly matches the private worker URL and Scheduler OIDC audience |
 | Snapshot store | `FAIRWAY_DAILY_REPORT_BUCKET` names a dedicated private bucket in the same environment; uniform bucket access, enforced public-access prevention, lifecycle deletion after 30 days |
@@ -126,9 +127,10 @@ Least privilege:
   the approved Fairway Refresh administration notification channel. Include the
   worker service and resource; ensure failed Scheduler invocations also alert.
   Test alert delivery during controlled release, not merely policy creation.
-- The report job/day/cursor/incident collections remain server-only under the
-  existing default-deny client rules. Standard Firestore single-field indexes
-  support state/document-ID queue traversal; preserve the existing request index.
+- The report job/day/cursor/incident/controlled-validation collections remain
+  server-only under the existing default-deny client rules. Standard Firestore
+  single-field indexes support state/document-ID queue traversal; preserve the
+  existing request index.
 
 ### Controlled integration, activation and rollback
 
@@ -145,14 +147,26 @@ Least privilege:
    PITR, snapshot storage controls, logo assets and Customer configuration
    defaults. No Customer is automatically enabled by this source change.
 4. Obtain explicit live-email/activation authorization and the director's actual
-   email. Configure only CUST-0001 initially. Enable the worker and Scheduler
-   during the agreed validation window; perform an authorized close-out/report
-   scenario and 10 PM fallback validation, including an inactive day.
+   email. Configure only CUST-0001 initially. While the normal delivery gate is
+   `false` and the Scheduler remains paused, pin the temporary controlled
+   validation with `FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_ENABLED=true` and exact
+   values for `FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_CUSTOMER_ID`,
+   `FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_SERVICE_ID` and
+   `FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_LOCAL_DATE`. Choose one cart service and
+   a past local date whose exact 10 PM boundary is within retained Firestore
+   history and has no existing report marker. Invoke only through the
+   authenticated private worker. The test creates one idempotent record in
+   `daily_cart_report_validation_runs` and uses the existing delivery pipeline
+   without writing operational outbox, day-marker or schedule-cursor records.
+   Do not fabricate a close-out or change operational inventory, sales or history.
 5. Verify actual recipient inbox receipt, exact subject/body, both readable PDFs,
-   operator/local snapshot, source outcome/sales/inventory reconciliation,
-   recorded Gmail acknowledgement and operational-alert delivery. Confirm
-   a repeated invocation/retried close-out does not duplicate email. Publish
-   actual revision/source/configuration and acceptance evidence here.
+   Customer/Course scope, 10 PM snapshot label and time, recorded Gmail
+   acknowledgement and operational-alert delivery. Confirm repeated validation
+   invocation does not duplicate email. Remove the temporary validation flag and
+   pinned target values; verify the ordinary delivery gate is still `false`, the
+   Scheduler is still paused and only CUST-0001 is enabled. Only after these
+   checks pass, enable normal delivery and unpause the existing Scheduler.
+   Publish actual revision/source/configuration and acceptance evidence here.
 6. Emergency stop: pause Scheduler and disable the worker delivery gate first;
    disable Customer daily reporting if needed. Preserve jobs, immutable models,
    day markers, schedule cursors and incidents. Restore the previous worker/Admin

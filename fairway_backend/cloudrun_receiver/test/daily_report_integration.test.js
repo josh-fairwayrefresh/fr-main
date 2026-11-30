@@ -4,12 +4,17 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { Timestamp } = require('@google-cloud/firestore');
 const { FakeFirestore } = require('./fake_firestore');
-const { prepareCloseoutReport, writeCloseoutReport, enqueueFallback, enqueueDueFallbacks, COLLECTION, tenPm } = require('../lib/daily_report_outbox');
+const { prepareCloseoutReport, writeCloseoutReport, enqueueFallback, enqueueDueFallbacks,
+  COLLECTION, tenPm, dayRef } = require('../lib/daily_report_outbox');
 const { captureDailyReport } = require('../lib/daily_report_snapshot');
 const { deliveryAttachments } = require('../lib/daily_report_store');
+const { runControlledReportValidation, COLLECTION: VALIDATION_COLLECTION } =
+  require('../lib/daily_report_validation');
+const { LEASE_MS } = require('../lib/daily_report_delivery');
 const { runDailyReportTick, durableAlert } = require('../lib/daily_report_worker');
 const { createDailyReportsHandler } = require('../daily_reports');
 const { closeShift, selectShift } = require('../lib/inventory');
+const { SENDER, SUBJECT, BODY } = require('../lib/daily_report_mail');
 process.env.FAIRWAY_OPERATIONAL_STORAGE = 'customer';
 
 const at = new Date('2026-11-30T00:30:12.123Z');
@@ -266,6 +271,177 @@ test('worker HTTP boundary requires enabled delivery, exact scheduler identity a
   assert.equal(await invoke({}, { email: 'scheduler@example.org', email_verified: true }, false), 503);
   assert.equal(await invoke({}, { email: 'scheduler@example.org', email_verified: true }), 200);
   assert.equal(calls, 1);
+});
+
+test('controlled validation sends one historical 10 PM report without touching operational outbox state', async () => {
+  const { db, asset } = await fixture(HistoricalFirestore);
+  const localDate = '2026-11-28';
+  const boundary = Timestamp.fromDate(tenPm(localDate, 'America/Los_Angeles'));
+  db.checkpoint(boundary);
+  const inventoryBefore = (await asset.collection('inventory_products').doc('water').get()).data();
+  const store = memoryStore();
+  const messages = [];
+  const settings = {
+    customerId: 'CUST-0001',
+    serviceId: 'cart',
+    localDate,
+    store,
+    getAccessToken: async () => 'synthetic-token',
+    now: () => at,
+    fetchImpl: async (url, request) => {
+      assert.equal(url, `https://gmail.googleapis.com/gmail/v1/users/${encodeURIComponent(SENDER)}/messages/send`);
+      messages.push(Buffer.from(JSON.parse(request.body).raw, 'base64url').toString('utf8'));
+      return { ok: true, json: async () => ({ id: 'validation-message' }) };
+    },
+  };
+  const body = { mode: 'controlled_validation', customer_id: 'CUST-0001',
+    service_id: 'cart', local_date: localDate };
+
+  const first = await runControlledReportValidation(db, body, settings);
+  assert.equal(first.state, 'sent');
+  assert.equal(first.snapshot_at, boundary.toDate().toISOString());
+  assert.equal(first.reused, false);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], new RegExp(`From: ${SENDER}`));
+  assert.match(messages[0], /To: director@example\.org/);
+  assert.match(messages[0], new RegExp(`Subject: ${SUBJECT}`));
+  assert.ok(messages[0].includes(Buffer.from(BODY).toString('base64')));
+  assert.equal((messages[0].match(/Content-Type: application\/pdf/g) || []).length, 2);
+
+  const runs = await db.collection(VALIDATION_COLLECTION).get();
+  assert.equal(runs.size, 1);
+  assert.equal(runs.docs[0].data().state, 'sent');
+  const saved = await store.load(runs.docs[0].data(), runs.docs[0].id);
+  assert.equal(saved.report.trigger, 'fallback');
+  assert.equal(saved.report.snapshotAt, boundary.toDate().toISOString());
+  assert.equal((await db.collection(COLLECTION).get()).size, 0);
+  assert.equal((await db.collection('daily_cart_report_days').get()).size, 0);
+  assert.equal((await db.collection('daily_cart_report_schedule').get()).size, 0);
+  assert.deepEqual((await asset.collection('inventory_products').doc('water').get()).data(), inventoryBefore);
+
+  const duplicate = await runControlledReportValidation(db, body, settings);
+  assert.equal(duplicate.state, 'sent');
+  assert.equal(duplicate.reused, true);
+  assert.equal(messages.length, 1);
+});
+
+test('controlled validation marks an interrupted send uncertain and never replays it', async () => {
+  const { db } = await fixture(HistoricalFirestore);
+  const localDate = '2026-11-28';
+  const boundary = Timestamp.fromDate(tenPm(localDate, 'America/Los_Angeles'));
+  db.checkpoint(boundary);
+  const messages = [];
+  let alerts = 0;
+  const settings = {
+    customerId: 'CUST-0001',
+    serviceId: 'cart',
+    localDate,
+    store: memoryStore(),
+    getAccessToken: async () => 'synthetic-token',
+    now: () => at,
+    alert: async () => { alerts++; },
+    fetchImpl: async (_url, request) => {
+      messages.push(request.body);
+      return { ok: true, json: async () => ({ id: 'validation-message' }) };
+    },
+  };
+  const body = { mode: 'controlled_validation', customer_id: 'CUST-0001',
+    service_id: 'cart', local_date: localDate };
+
+  assert.equal((await runControlledReportValidation(db, body, settings)).state, 'sent');
+  const run = (await db.collection(VALIDATION_COLLECTION).get()).docs[0];
+  await run.ref.update({ state: 'sending', lease_id: 'active', sending_started_at: at });
+
+  const activeSend = await runControlledReportValidation(db, body, settings);
+  assert.equal(activeSend.state, 'sending');
+  assert.equal(alerts, 0);
+  assert.equal(messages.length, 1);
+
+  await run.ref.update({
+    sending_started_at: new Date(at.getTime() - LEASE_MS - 1),
+  });
+  const interruptedSend = await runControlledReportValidation(db, body, settings);
+  assert.equal(interruptedSend.state, 'uncertain');
+  assert.equal(alerts, 1);
+  assert.equal(messages.length, 1);
+
+  const retry = await runControlledReportValidation(db, body, settings);
+  assert.equal(retry.state, 'uncertain');
+  assert.equal(retry.reused, true);
+  assert.equal(alerts, 1);
+  assert.equal(messages.length, 1);
+});
+
+test('controlled validation rejects other Customers and dates outside retained snapshot history', async () => {
+  const { db } = await fixture();
+  const settings = { customerId: 'CUST-0001', store: memoryStore(),
+    serviceId: 'cart', localDate: '2026-11-28',
+    getAccessToken: async () => 'unused', now: () => at };
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0002', service_id: 'cart', local_date: '2026-11-28' }, settings),
+  error => error.status === 403);
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0001', service_id: 'another-cart', local_date: '2026-11-28' }, settings),
+  error => error.status === 403);
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0001', service_id: 'cart', local_date: '2026-11-27' }, settings),
+  error => error.status === 403);
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0001', service_id: 'cart', local_date: '2026-11-28', unexpected: true }, settings),
+  error => error.status === 400);
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0001', service_id: 'cart', local_date: '2026-11-01' },
+  { ...settings, localDate: '2026-11-01' }),
+  error => error.status === 409);
+  await dayRef(db, 'CUST-0001', 'cart', '2026-11-28').set({
+    customer_id: 'CUST-0001', service_id: 'cart', local_date: '2026-11-28', closeout_triggered: true,
+  });
+  await assert.rejects(runControlledReportValidation(db, { mode: 'controlled_validation',
+    customer_id: 'CUST-0001', service_id: 'cart', local_date: '2026-11-28' }, settings),
+  error => error.status === 409);
+  assert.equal((await db.collection(VALIDATION_COLLECTION).get()).size, 0);
+});
+
+test('controlled validation is separately gated and cannot invoke the scheduled delivery tick', async () => {
+  const env = { FAIRWAY_ENV: 'sandbox', FAIRWAY_GCP_PROJECT: 'fairway-refresh-sandbox-test',
+    GOOGLE_CLOUD_PROJECT: 'fairway-refresh-sandbox-test', FAIRWAY_OPERATIONAL_STORAGE: 'customer',
+    FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED: 'false', FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_ENABLED: 'true',
+    FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_CUSTOMER_ID: 'CUST-0001',
+    FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_SERVICE_ID: 'cart',
+    FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_LOCAL_DATE: '2026-11-28',
+    FAIRWAY_DAILY_REPORT_AUDIENCE: 'https://worker.test',
+    FAIRWAY_DAILY_REPORT_SCHEDULER_EMAIL: 'scheduler@example.org' };
+  let tests = 0;
+  let ticks = 0;
+  const invoke = async ({ body = {}, identity = { email: 'scheduler@example.org', email_verified: true },
+    enabled = false, testEnabled = true } = {}) => {
+    const handler = createDailyReportsHandler({ env: { ...env,
+      FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED: String(enabled),
+      FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_ENABLED: String(testEnabled) },
+      db: {}, store: {}, getAccessToken: async () => 'token', verify: async () => identity,
+      controlledValidation: async (_db, _body, options) => {
+        tests++;
+        assert.equal(options.customerId, 'CUST-0001');
+        assert.equal(options.serviceId, 'cart');
+        assert.equal(options.localDate, '2026-11-28');
+        return { state: 'sent' };
+      },
+      tick: async () => { ticks++; return { processed: 0 }; } });
+    const res = { status(code) { this.code = code; return this; },
+      json(value) { this.body = value; return this; } };
+    await handler({ method: 'POST', body, get: () => 'Bearer test' }, res);
+    return res.code;
+  };
+  const body = { mode: 'controlled_validation', customer_id: 'CUST-0001',
+    service_id: 'cart', local_date: '2026-11-28' };
+  assert.equal(await invoke({ body }), 200);
+  assert.equal(await invoke(), 503);
+  assert.equal(await invoke({ body, enabled: true }), 409);
+  assert.equal(await invoke({ body, testEnabled: false }), 503);
+  assert.equal(await invoke({ body, identity: { email: 'wrong@example.org', email_verified: true } }), 403);
+  assert.equal(await invoke({ body, identity: { email: 'scheduler@example.org', email_verified: false } }), 403);
+  assert.equal(tests, 1);
+  assert.equal(ticks, 0);
 });
 
 test('the actual closeShift transaction commits its outbox and retries without another job', async t => {

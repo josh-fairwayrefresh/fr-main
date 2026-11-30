@@ -3,6 +3,8 @@
 const { Storage } = require('@google-cloud/storage');
 const { captureDailyReport, reportReadTime, renderDailySnapshot } = require('./daily_report_snapshot');
 
+const MAX_SNAPSHOT_AGE_MS = 6 * 86400000;
+
 function createDailyReportStore(bucketName, storage = new Storage()) {
   if (!bucketName || typeof bucketName !== 'string') throw new Error('Private daily report bucket is required');
   const bucket = storage.bucket(bucketName);
@@ -41,7 +43,7 @@ async function deliveryAttachments(db, store, job, jobId, { now = new Date(), ca
     const age = now.getTime() - readTime.toMillis();
     // Sub-minute Firestore history is only retained for one hour. Never round or substitute live state.
     if ((age > 55 * 60000 && (readTime.nanoseconds !== 0 || readTime.seconds % 60 !== 0)) ||
-        age > 6 * 86400000) {
+        age > MAX_SNAPSHOT_AGE_MS) {
       const error = new Error('Exact daily report snapshot is no longer safely readable');
       error.permanent = true;
       throw error;
@@ -59,4 +61,4 @@ async function deliveryAttachments(db, store, job, jobId, { now = new Date(), ca
   return renderDailySnapshot(stored.report);
 }
 
-module.exports = { createDailyReportStore, deliveryAttachments };
+module.exports = { createDailyReportStore, deliveryAttachments, MAX_SNAPSHOT_AGE_MS };
