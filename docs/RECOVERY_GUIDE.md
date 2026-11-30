@@ -28,7 +28,10 @@ owns staged resources, activation and code rollback.
   `failed` and `uncertain`. An expired preparation lease may retry. An interrupted
   `sending` lease becomes `uncertain`, never automatically `pending`.
   Sent receipts retain the provider message ID. Keep job/day/cursor records
-  when stopping or rolling back the worker to preserve deduplication.
+  when stopping or rolling back the worker to preserve deduplication. Temporary
+  controlled delivery validation uses the same safeguards in
+  `daily_cart_report_validation_runs`; preserve its run and immutable snapshot,
+  and never replay a `sent` or `uncertain` validation run.
 - For `uncertain`, pause that delivery and inspect the sender's sent-mail
   record and actual recipient evidence using separately authorized Workspace
   access. The runtime `gmail.send` grant is not permission to search/read inboxes.

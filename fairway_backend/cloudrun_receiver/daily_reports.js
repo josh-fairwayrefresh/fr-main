@@ -7,11 +7,21 @@ const { resolveRuntimeEnvironment } = require('./lib/environment');
 const { createDailyReportStore } = require('./lib/daily_report_store');
 const { createWorkspaceTokenProvider } = require('./lib/daily_report_google');
 const { runDailyReportTick } = require('./lib/daily_report_worker');
+const { runControlledReportValidation, ControlledReportValidationError, MODE } =
+  require('./lib/daily_report_validation');
 
-function createDailyReportsHandler({ env = process.env, db, store, getAccessToken, verify, tick = runDailyReportTick } = {}) {
+function createDailyReportsHandler({ env = process.env, db, store, getAccessToken, verify,
+  tick = runDailyReportTick, controlledValidation = runControlledReportValidation } = {}) {
   return async (req, res) => {
     if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
-    if (env.FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED !== 'true') {
+    const controlledTest = req.body?.mode === MODE;
+    if (controlledTest && env.FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED !== 'false') {
+      return res.status(409).json({ error: 'controlled_validation_requires_delivery_disabled' });
+    }
+    if (controlledTest && env.FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_ENABLED !== 'true') {
+      return res.status(503).json({ error: 'controlled_validation_disabled' });
+    }
+    if (!controlledTest && env.FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED !== 'true') {
       return res.status(503).json({ error: 'daily_reports_disabled' });
     }
     try {
@@ -33,6 +43,19 @@ function createDailyReportsHandler({ env = process.env, db, store, getAccessToke
       if (identity?.email !== env.FAIRWAY_DAILY_REPORT_SCHEDULER_EMAIL || identity.email_verified !== true) {
         return res.status(403).json({ error: 'forbidden' });
       }
+      if (controlledTest) {
+        const result = await controlledValidation(db || new Firestore({ projectId: runtime.projectId }), req.body, {
+          customerId: env.FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_CUSTOMER_ID,
+          serviceId: env.FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_SERVICE_ID,
+          localDate: env.FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_LOCAL_DATE,
+          store: store || createDailyReportStore(env.FAIRWAY_DAILY_REPORT_BUCKET),
+          getAccessToken: getAccessToken || createWorkspaceTokenProvider(env.FAIRWAY_GMAIL_OAUTH_FILE),
+        });
+        if (result.state !== 'sent') {
+          return res.status(503).json({ error: 'controlled_validation_not_sent', state: result.state });
+        }
+        return res.status(200).json(result);
+      }
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length) {
         return res.status(400).json({ error: 'empty_body_required' });
       }
@@ -42,6 +65,9 @@ function createDailyReportsHandler({ env = process.env, db, store, getAccessToke
       });
       return res.status(200).json(result);
     } catch (error) {
+      if (error instanceof ControlledReportValidationError) {
+        return res.status(error.status).json({ error: error.code });
+      }
       console.error(JSON.stringify({ severity: 'ERROR', event: 'daily_cart_report_failure',
         message: 'Daily report worker invocation failed' }));
       return res.status(503).json({ error: 'daily_report_worker_failed' });

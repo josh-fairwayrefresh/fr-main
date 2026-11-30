@@ -136,4 +136,7 @@ async function enqueueDueFallbacks(db, customerId, serviceId, customer, service,
   return count;
 }
 
-module.exports = { COLLECTION, prepareCloseoutReport, writeCloseoutReport, enqueueFallback, enqueueDueFallbacks, tenPm };
+module.exports = {
+  COLLECTION, prepareCloseoutReport, writeCloseoutReport, enqueueFallback, enqueueDueFallbacks, tenPm,
+  dayRef,
+};
