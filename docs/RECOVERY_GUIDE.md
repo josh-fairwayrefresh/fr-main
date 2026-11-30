@@ -1,5 +1,49 @@
 # Fairway Refresh Recovery Guide
 
+## Daily report snapshot and delivery recovery
+
+The Daily BevCart source increment uses existing Customer-owned operational
+state and reporting calculations. Its outbox, snapshot models and delivery
+receipts are derived reporting evidence, not a replacement inventory ledger.
+The [deployment owner](DEPLOYMENT_GUIDE.md#daily-bevcart-reports--prepared-release)
+owns staged resources, activation and code rollback.
+
+- A shift close-out report's historical snapshot boundary is the exact Firestore
+  transaction commit, including sub-millisecond precision; the persisted
+  close-out event timestamp determines local cutoff and report date. Firestore
+  retains arbitrary historical read times for one hour; capture must occur
+  within that window.
+  The implementation refuses an uncaptured sub-minute snapshot after 55 minutes.
+  Do not round its timestamp, substitute current records, or describe later
+  values as an exact close-out snapshot.
+- 10 PM fallbacks are whole-minute local boundaries. Seven-day PITR supports
+  delayed historical capture; the worker uses a conservative six-day bound
+  and alerts if a scheduling gap exceeds safely recoverable history.
+- Capture both report models at the boundary and persist them immutably in the
+  private Customer/service/job GCS path before sending. Retries load the stored
+  model even after Firestore's historical window expires. The proposed 30-day
+  cache lifecycle does not authorize deletion of authoritative operational data.
+  A missing/invalid model or ownership/time mismatch fails explicitly.
+- Durable delivery states are `pending`, `preparing`, `sending`, `sent`,
+  `failed` and `uncertain`. An expired preparation lease may retry. An interrupted
+  `sending` lease becomes `uncertain`, never automatically `pending`.
+  Sent receipts retain the provider message ID. Keep job/day/cursor records
+  when stopping or rolling back the worker to preserve deduplication.
+- For `uncertain`, pause that delivery and inspect the sender's sent-mail
+  record and actual recipient evidence using separately authorized Workspace
+  access. The runtime `gmail.send` grant is not permission to search/read inboxes.
+  Record the human reconciliation and approval before any manual retry; do not
+  blindly reset `sending`/`uncertain` to pending or infer non-delivery from a
+  network timeout. An automatic retry could create a duplicate.
+- Review `daily_cart_report_incidents` and the configured administration alert
+  channel for terminal preparation, permission, history-expiry, scheduling-gap
+  and uncertain-delivery failures. Resolve operational causes without restoring,
+  migrating or modifying historical requests, inventory or sales.
+
+Local version-aware tests prove old-state generation after later mutations and
+saved-model reuse after two days. Live PITR capture, inbox reconciliation and
+alert receipt remain controlled release validation, not completed evidence.
+
 ## Purpose and authority
 
 This is the canonical operational recovery guide for Fairway Refresh digital

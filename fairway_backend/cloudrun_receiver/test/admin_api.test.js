@@ -539,6 +539,35 @@ test('credential rotation and authorized reassignment preserve permanent identit
   assert.strictEqual(historicalRequest.data().status, 'completed');
 });
 
+test('daily report configuration requires an address, remains customer scoped and is admin only', async () => {
+  const db = new FakeFirestore();
+  const request = createAdminApi(db);
+  const create = name => request({ method: 'POST', path: '/api/v1/admin/customers', body: { customer_name: name } });
+  const first = await create('First');
+  const second = await create('Second');
+  const firstPath = `/api/v1/admin/customers/${first.body.customer_id}`;
+  const secondPath = `/api/v1/admin/customers/${second.body.customer_id}`;
+  const patch = (path, daily_reports, token) => request({ method: 'PATCH', path, body: { daily_reports }, token });
+  assert.strictEqual((await patch(firstPath, { enabled: true, recipient_email: null })).statusCode, 400);
+  assert.strictEqual((await patch(firstPath, { enabled: true, recipient_email: 'not-an-address' })).statusCode, 400);
+  assert.strictEqual((await patch(firstPath, { enabled: true })).statusCode, 400);
+  assert.strictEqual((await patch(firstPath, { enabled: 'true', recipient_email: 'director@example.org' })).statusCode, 400);
+  assert.strictEqual((await patch(firstPath, { enabled: true, recipient_email: 'director@example.org' }, 'operator-token')).statusCode, 403);
+  const saved = await patch(firstPath, { enabled: true, recipient_email: 'director@example.org' });
+  assert.strictEqual(saved.statusCode, 200);
+  assert.deepStrictEqual(saved.body.daily_reports, { enabled: true, recipient_email: 'director@example.org' });
+  assert.strictEqual((await db.collection('customers').doc(second.body.customer_id).get()).data().daily_reports, undefined);
+  const fleet = await request({ method: 'GET', path: '/api/v1/admin/fleet' });
+  assert.deepStrictEqual(fleet.body.customers.find(customer => customer.customer_id === first.body.customer_id).daily_reports,
+    { enabled: true, recipient_email: 'director@example.org' });
+  assert.deepStrictEqual(fleet.body.customers.find(customer => customer.customer_id === second.body.customer_id).daily_reports,
+    { enabled: false, recipient_email: null });
+  assert.strictEqual((await patch(secondPath, { enabled: false, recipient_email: null })).statusCode, 200);
+  assert.strictEqual((await request({ method: 'PATCH', path: firstPath, body: { customer_name: 'Renamed' } })).statusCode, 200);
+  assert.deepStrictEqual((await db.collection('customers').doc(first.body.customer_id).get()).data().daily_reports,
+    { enabled: true, recipient_email: 'director@example.org' });
+});
+
 test('customer and Course routes allocate backend IDs, validate configuration, and synchronize Device display copies', async () => {
   const db = new FakeFirestore();
   const request = createAdminApi(db);

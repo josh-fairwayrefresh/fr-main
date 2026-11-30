@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ExcelJS from 'exceljs';
+import { readFile } from 'node:fs/promises';
 import { inventoryViewWorkbook } from '../src/lib/inventoryExport.mjs';
 
 const products = [
@@ -8,6 +9,7 @@ const products = [
   { name: '=1+1', category_name: 'Food', state: 'in_inventory', quantity: 6 },
 ];
 const options = {
+  logoBytes: await readFile(new URL('../src/assets/fairway-refresh-report-logo.png', import.meta.url)),
   course: { customer_id: 'C', course_id: 'U' },
   inventory: {
     customer_name: 'Customer', course_name: 'Course', timezone: 'America/Los_Angeles', inventory_revision: 9,
@@ -26,7 +28,7 @@ async function readReport(settings = options) {
   return { sheet, workbook, text: JSON.stringify(sheet.getSheetValues()) };
 }
 test('XLSX exports confirmed view, Course-local context, literal names and numeric whole quantities', async () => {
-  const { sheet, text } = await readReport();
+  const { sheet, workbook, text } = await readReport();
   for (const value of ['Customer', 'Course', 'America/Los_Angeles', '10/23/2026', '6:00 PM PDT', 'Not selected', 'Confirmed revision: 9', 'Total units sold: 2', 'In Inventory', '=1+1']) assert.ok(text.includes(value), value);
   assert.equal(sheet.getCell('F7').value, '=1+1');
   assert.equal(sheet.getCell('F7').type, ExcelJS.ValueType.String);
@@ -34,6 +36,11 @@ test('XLSX exports confirmed view, Course-local context, literal names and numer
   assert.equal(sheet.getCell('I7').value, 6);
   assert.equal(sheet.getCell('I7').numFmt, '0');
   assert.equal(sheet.getCell('A6').font.bold, true);
+  assert.equal(sheet.getCell('A6').fill.fgColor.argb, 'FF1F3A4D');
+  assert.equal(sheet.getCell('A7').fill.fgColor.argb, 'FFF4F7F9');
+  assert.equal(sheet.getImages().length, 1);
+  assert.equal(workbook.getImage(sheet.getImages()[0].imageId).extension, 'png');
+  assert.equal(sheet.getCell('A1').border.bottom.color.argb, 'FF1F3A4D');
 });
 test('filtered workbook identifies scope, operator, archived data and Course-wide daily summary', async () => {
   const { text } = await readReport({

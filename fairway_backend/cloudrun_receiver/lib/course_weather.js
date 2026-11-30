@@ -159,7 +159,8 @@ function sameLocation(row, location) {
 // Course-local days through today, or null when the Course has no location.
 // Missing, provisional, relocated or older-format days are refreshed from Open-Meteo and
 // written to the register; lookup failures leave those days blank.
-async function readCourseWeather(db, { customerId, courseId, course, days, today, fetchImpl = fetch, now = new Date() }) {
+async function readCourseWeather(db, { customerId, courseId, course, days, today, fetchImpl = fetch, now = new Date(),
+  readOnly = false }) {
   const location = course.course_location;
   if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) return null;
   const wanted = days.filter(day => day <= today);
@@ -173,7 +174,7 @@ async function readCourseWeather(db, { customerId, courseId, course, days, today
   const current = row => Number.isFinite(row?.avg_f) && Number.isFinite(row?.precipitation_to_1730_in);
   const stale = wanted.filter(day => !stored.get(day)?.final || !current(stored.get(day)) ||
     !sameLocation(stored.get(day), location));
-  if (stale.length) {
+  if (stale.length && !readOnly) {
     try {
       const fetched = await fetchDailyWeather({ location, timezone: course.timezone, days: stale, today, fetchImpl });
       const batch = db.batch();

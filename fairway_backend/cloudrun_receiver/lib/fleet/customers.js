@@ -6,6 +6,21 @@ const { mode } = require('../operational_storage');
 
 const CUSTOMERS_COLLECTION = 'customers';
 
+function validateDailyReports(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(key => !['enabled', 'recipient_email'].includes(key)) ||
+      typeof value.enabled !== 'boolean' || !Object.hasOwn(value, 'recipient_email')) {
+    throw new Error('Invalid daily reports configuration');
+  }
+  const email = value.recipient_email;
+  if (email !== null && (typeof email !== 'string' || email.length > 254 || email !== email.trim() ||
+      !/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(email))) {
+    throw new Error('Invalid F&B director email address');
+  }
+  if (value.enabled && !email) throw new Error('F&B director email address is required for daily reports');
+  return { enabled: value.enabled, recipient_email: email };
+}
+
 /*
  * Customer schema (minimum required fields only; no CRM/billing/contact
  * architecture is introduced here). The Firestore document ID is the
@@ -20,7 +35,7 @@ const CUSTOMERS_COLLECTION = 'customers';
  * Creates a Customer document with a centrally allocated CUST-XXXX id.
  * Used by the authenticated WP5 admin API.
  */
-async function createCustomer(db, { customerName, comments = null } = {}) {
+async function createCustomer(db, { customerName, comments = null, dailyReports } = {}) {
   if (typeof customerName !== 'string' || customerName.trim().length === 0) {
     throw new Error('Customer name is required');
   }
@@ -28,6 +43,7 @@ async function createCustomer(db, { customerName, comments = null } = {}) {
     throw new Error('Customer comments must be a string or null');
   }
 
+  const reports = dailyReports === undefined ? undefined : validateDailyReports(dailyReports);
   const customerId = await allocateNextId(db, ID_PREFIXES.CUSTOMER);
   const now = new Date();
 
@@ -36,6 +52,8 @@ async function createCustomer(db, { customerName, comments = null } = {}) {
     ...(mode() === 'customer' ? { authorization_schema_version: 3 } : {}),
     customer_name: customerName,
     comments,
+    ...(reports ? { daily_reports: reports } : {}),
+    ...(reports?.enabled ? { daily_reports_enabled_at: now } : {}),
     created_at: now,
     updated_at: now,
   };
@@ -59,7 +77,7 @@ async function getCustomer(db, customerId) {
   return { customer_id: customerId, ...customerSnap.data() };
 }
 
-async function updateCustomer(db, customerId, { customerName, comments } = {}) {
+async function updateCustomer(db, customerId, { customerName, comments, dailyReports } = {}) {
   const customerRef = db.collection(CUSTOMERS_COLLECTION).doc(customerId);
   const customerSnap = await customerRef.get();
   if (!customerSnap.exists) {
@@ -71,6 +89,7 @@ async function updateCustomer(db, customerId, { customerName, comments } = {}) {
   if (comments !== undefined && comments !== null && typeof comments !== 'string') {
     throw new Error('Customer comments must be a string or null');
   }
+  const reports = dailyReports === undefined ? undefined : validateDailyReports(dailyReports);
 
   const updatedAt = new Date();
   const update = { updated_at: updatedAt };
@@ -79,6 +98,10 @@ async function updateCustomer(db, customerId, { customerName, comments } = {}) {
   }
   if (comments !== undefined) {
     update.comments = comments;
+  }
+  if (reports !== undefined) update.daily_reports = reports;
+  if (reports?.enabled && customerSnap.data().daily_reports?.enabled !== true) {
+    update.daily_reports_enabled_at = updatedAt;
   }
 
   const batch = db.batch();
@@ -100,4 +123,5 @@ module.exports = {
   createCustomer,
   getCustomer,
   updateCustomer,
+  validateDailyReports,
 };

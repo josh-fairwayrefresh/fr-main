@@ -154,7 +154,9 @@ function CustomerModal({ user, apiBaseUrl, customer, course, close, refresh }) {
     course_location: course?.course_location?.label || '',
     comments: course?.comments || '',
     operation_kind: editing ? courseOperation(course).kind : 'cart',
-  } : { customer_name: customer?.customer_name || '', comments: customer?.comments || '' });
+  } : { customer_name: customer?.customer_name || '', comments: customer?.comments || '',
+    daily_reports: { enabled: customer?.daily_reports?.enabled === true,
+      recipient_email: customer?.daily_reports?.recipient_email || '' } });
   const [pending, setPending] = useState(false); const [error, setError] = useState('');
   async function submit(event) {
     event.preventDefault(); setError('');
@@ -167,7 +169,8 @@ function CustomerModal({ user, apiBaseUrl, customer, course, close, refresh }) {
     const body = isCourse ? {
       course_name: form.course_name, timezone: form.timezone.trim(), course_location: form.course_location, comments: form.comments,
       ...(editing ? {} : { operation_kind: form.operation_kind }),
-    } : form;
+    } : { ...form, daily_reports: { ...form.daily_reports,
+      recipient_email: form.daily_reports.recipient_email.trim() || null } };
     try { await adminRequest(user, apiBaseUrl, path, { method: editing ? 'PATCH' : 'POST', body }); await refresh(); close(); } catch (err) { setError(err.message); } finally { setPending(false); }
   }
   const operationHelp = form.operation_kind === 'driving_range'
@@ -183,7 +186,7 @@ function CustomerModal({ user, apiBaseUrl, customer, course, close, refresh }) {
     <label>Timezone<input value={form.timezone} onChange={(event) => setForm({ ...form, timezone: event.target.value })} placeholder="America/Los_Angeles" list="course-timezone-suggestions" autoComplete="off" required /><datalist id="course-timezone-suggestions">{COURSE_TIMEZONE_SUGGESTIONS.map((zone) => <option key={zone} value={zone} />)}</datalist><small>IANA timezone name used for the Course service day and reports, for example America/Los_Angeles.</small></label>
     <label>Location (City, ST)<input value={form.course_location} onChange={(event) => setForm({ ...form, course_location: event.target.value })} placeholder="San Leandro, CA" /><small>Optional. Use “City, ST” (for example San Leandro, CA). Used for the average temperature and rain in Cart Request Performance Reports.</small></label>
   </>;
-  return <div className="a-overlay"><div className="a-modal" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title"><header><h2 id="customer-modal-title">{editing ? 'Edit' : 'Add'} {isCourse ? 'course' : 'customer'}</h2><button className="a-icon" type="button" onClick={close} aria-label="Close"><X size={20} /></button></header><form className="a-form" onSubmit={submit}><Notice error={error} />{isCourse ? <>{!editing && <p className="a-modal-context">Customer: <strong>{customer.customer_name}</strong> ({customer.customer_id})</p>}{courseFields}</> : <label>Customer name<input value={form.customer_name} onChange={(event) => setForm({ ...form, customer_name: event.target.value })} required /></label>}<label>Comments<textarea rows="4" value={form.comments} onChange={(event) => setForm({ ...form, comments: event.target.value })} /></label><div className="a-modal-actions"><button type="button" onClick={close}>Cancel</button><PrimaryButton pending={pending} text="Save" /></div></form></div></div>;
+  return <div className="a-overlay"><div className="a-modal" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title"><header><h2 id="customer-modal-title">{editing ? 'Edit' : 'Add'} {isCourse ? 'course' : 'customer'}</h2><button className="a-icon" type="button" onClick={close} aria-label="Close"><X size={20} /></button></header><form className="a-form" onSubmit={submit}><Notice error={error} />{isCourse ? <>{!editing && <p className="a-modal-context">Customer: <strong>{customer.customer_name}</strong> ({customer.customer_id})</p>}{courseFields}</> : <><label>Customer name<input value={form.customer_name} onChange={(event) => setForm({ ...form, customer_name: event.target.value })} required /></label><label className="a-user-admin-toggle"><input type="checkbox" checked={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, enabled: event.target.checked } })} />SEND DAILY REPORTS TO F&amp;B DIRECTOR?</label><label>F&amp;B director email address<input type="email" value={form.daily_reports.recipient_email} required={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, recipient_email: event.target.value } })} /><small>Use the director’s actual email address, not their Fairway Refresh username.</small></label></>}<label>Comments<textarea rows="4" value={form.comments} onChange={(event) => setForm({ ...form, comments: event.target.value })} /></label><div className="a-modal-actions"><button type="button" onClick={close}>Cancel</button><PrimaryButton pending={pending} text="Save" /></div></form></div></div>;
 }
 function CustomersView({ user, apiBaseUrl, customers, refresh }) {
   const [editor, setEditor] = useState(null);

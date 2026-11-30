@@ -715,6 +715,70 @@ for Admin/Hosting only.
   Inventory Report worksheet's existing readable one-page print layout.
   History is an authorized read, not an audit/shift mutation; retrieval failure
   prevents download with an actionable error rather than presenting empty history.
+### Daily BevCart Reports
+
+The CPO-approved daily reporting extension belongs to the existing Customer,
+cart service, inventory and performance-report owners. It does not introduce
+another inventory ledger or change reporting calculations.
+
+- Customer Admin provides **SEND DAILY REPORTS TO F&B DIRECTOR?** and a separate
+  actual recipient email field. A system username is not an email address.
+  Enabled settings require a valid email; existing Customers default disabled.
+  Initial live enablement is limited to CUST-0001 after its recipient is configured.
+- Each enabled Customer cart service gets its own report, using its service's
+  Course-local timezone. Restaurant services are excluded. Customer/service
+  ownership checks remain authoritative.
+- Each successful shift close-out before 10 PM local time creates its own report,
+  including multiple shifts on one day. Retrying the same close-out does not
+  create another report. At or after 10 PM, close-out reports are suppressed.
+  A 10 PM fallback includes inactive days, but is not created if a pre-10 PM
+  close-out already triggered a report, even when that delivery awaits retry.
+- Reports describe their exact trigger boundary, not the later generation or
+  delivery time. Close-out captures use the Firestore transaction commit time;
+  fallback uses exactly 10 PM local time. Both PDFs display the local snapshot
+  time. Historical reads cover inventory, request outcomes, Customer/service
+  context, service events/corrections and the existing sales/weather registers.
+  Later edits cannot enter a captured report. Historical weather uses the
+  register available at the boundary, not a subsequent external weather refresh.
+- Attach the standard daily Cart Performance Report and the Inventory PDF
+  together. Inventory includes every active product and daily product sales,
+  independent of dashboard filters; it excludes archived product detail and the
+  14-day audit worksheet. Historical sales of inactive/archived products reconcile
+  only as an aggregate **Other items / Sales only**, not archived detail.
+- The accepted Inventory PDF design uses the existing Fairway Refresh report
+  logo, navy headings/rules, pale alternating rows, Course and Cart Operator
+  context, units on cart and units sold, and two readable product tables with
+  product-level **SOLD** quantities. Close-out uses **END-OF-SHIFT SNAPSHOT**
+  and **QTY = RECORDED INVENTORY AT SHIFT CLOSE-OUT / SOLD = UNITS SOLD TODAY**.
+  This is recorded stock, not a claim of physical audit. Fallback identifies
+  a **10 PM SNAPSHOT**, not a shift-end audit; its Cart Operator context comes
+  from active shift-name snapshots at that boundary (all distinct active names,
+  or Not selected on an inactive day). Continuation pages preserve every
+  row rather than truncate. The CPO accepted this design on 2026-11-29.
+- The Excel export shares the official logo, navy/pale palette and readable
+  headline/rule. Preserve its existing displayed/filtered scope, archive rows,
+  Course-wide daily-sales section, numeric cells, print area and separate
+  14-day Audit History worksheet; the narrower email-PDF scope does not replace
+  the Excel export contract.
+- Sender: `admin@fairwayrefresh.com`. Subject:
+  **Fairway Refresh Daily Cart Reports**. Exact body:
+  `See attached for today's cart reports:  1) Inventory; 2) On-course metrics.`
+  Both valid PDF attachments are mandatory; never send a partial report.
+- Delivery is durable and duplicate-safe. Preparation and definite rate-limit
+  failures retry; exhausted or permanent failures alert Fairway Refresh
+  administration. An interrupted/uncertain Gmail send is held for manual
+  review, not automatically resent. A disabled Customer or changed recipient
+  blocks a previously queued delivery rather than silently redirecting it.
+
+Source integration and automated validation are local. Actual inbox acceptance,
+production deployment and live scheduling/recipient activation remain separate
+controlled operations. The [deployment owner](DEPLOYMENT_GUIDE.md#daily-bevcart-reports--prepared-release)
+owns release configuration and evidence; the
+[recovery owner](RECOVERY_GUIDE.md#daily-report-snapshot-and-delivery-recovery)
+owns exact-snapshot retention and uncertain-send handling.
+
+### Staff attribution and shift close-out
+
 - Admin's Customer register contains a staff directory with stable person IDs,
   free-text names, and Cart Operator / F&B Management roles. Both roles have
   equal operational rights through one policy. These are operational identities,

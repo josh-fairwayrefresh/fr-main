@@ -1,5 +1,138 @@
 # Deployment Guide
 
+## Daily BevCart Reports — prepared release
+
+**Status:** source-integrated and locally validated on
+`feature/daily-bevcart-reports-20261129`, based on
+`a6fce3b3d196df7641f4ead1670f9ec666782cdc`. Source publication and PR status
+are recorded by the merge evidence after that workflow completes. No production
+deployment, production Customer change, Workspace credential provisioning or
+real email send is performed as part of this source increment. The existing
+authorized historical sales-correction documentation below is preserved separately.
+The [UX owner](UX_SPECIFICATION.md#daily-bevcart-reports) defines accepted behavior
+and presentation; this section is a prepared release procedure, not live evidence.
+
+### Source and local validation
+
+- Customer create/update and Admin UI validate separate enabled/recipient settings.
+  First enablement records `daily_reports_enabled_at`; unrelated Customer edits
+  cannot alter the reporting eligibility boundary.
+- Inventory close-out writes `daily_cart_reports` and its per-service/day marker
+  in the existing transaction. Exact operation retries reuse their original
+  receipt and do not enqueue again. Multiple shifts remain separate reports.
+  The local cutoff/date is evaluated after transaction reads, against the
+  persisted close-out event timestamp; the historical read boundary is the
+  successful atomic Firestore commit that includes that close-out. The saved
+  local report date remains the close-out's date if commit occurs across midnight.
+- Private worker target `fairwayDailyReports` schedules fallback/catch-up and
+  drains the same outbox. Durable `daily_cart_report_schedule` cursors recover
+  missed local dates within retained history. Day-marker transactions prevent
+  fallback duplication; an earlier pending close-out suppresses fallback.
+- The existing report owners render both PDFs from one historical boundary.
+  Immutable private GCS models are saved before email; later retries reuse them.
+  Read-only historical sales/weather paths do not mutate or refresh the registers.
+- Gmail sends through the named Admin Workspace account, with mounted offline
+  OAuth credentials and only `gmail.send`. Sending state is persisted before
+  the external request. Acknowledgement records Gmail's message ID.
+- Preparation retries up to five attempts (4/8/16/32-minute backoff); definitive
+  HTTP 429 retries. Uncertain responses, interrupted sending and acknowledgement
+  persistence failure do not automatically resend. Terminal incidents are
+  durable in `daily_cart_report_incidents` and structured ERROR logs.
+- Complete backend `npm test` passes 309 reported cases (154 node:test and
+  155 existing custom-runner cases), including the new version-aware integration,
+  snapshot storage/OAuth, timing, MIME, retry and duplicate-send tests. Additional
+  Customer-mode validation passes 9 migration, 29 inventory, 4 service and
+  4 branding cases. Frontend `npm test` passes 108 cases, including six actual
+  XLSX round-trip tests. Real headless Chrome download passes; the sandbox build
+  passes with the pre-existing large-chunk warning only.
+- Integration evidence exercises successful close-out and exact retry, transaction
+  rollback, multiple shifts, 10 PM/inactive-day fallback, missed dates, DST,
+  queue pagination, changed recipients, Customer/service exclusions, old-state
+  capture after later edits, saved-snapshot reuse two days later, two rendered
+  PDF attachments and a recorded synthetic Gmail acknowledgement through the
+  authenticated HTTP handler. Actual 58-product PDF inspection confirms one
+  landscape Letter page, the final product row, operator and local snapshot,
+  sales totals and the approved quantity explanation.
+  This is not a live Firestore PITR exercise or actual inbox receipt.
+
+### Required release configuration
+
+Use a separate private Cloud Run service, proposed name `fairway-daily-reports`,
+from the same merged backend source with `--function=fairwayDailyReports`.
+Do not deploy another receiver/notifier revision for this capability.
+
+| Setting | Required value / boundary |
+|---|---|
+| Runtime | Existing production project `savvy-kit-496703-r5`; `FAIRWAY_ENV=production`, `FAIRWAY_GCP_PROJECT` and `GOOGLE_CLOUD_PROJECT` explicitly match |
+| Service environment | `FAIRWAY_SERVICE_MODE=admin`, `FAIRWAY_OPERATIONAL_STORAGE=customer`; retain the canonical Admin origins in `FAIRWAY_ALLOWED_ORIGIN` to satisfy the shared runtime validator |
+| Delivery gate | `FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED=false` until controlled activation; true is required to invoke the worker |
+| Caller | `FAIRWAY_DAILY_REPORT_SCHEDULER_EMAIL` is a dedicated Scheduler service-account email; no browser/Admin identity substitutes |
+| Audience | `FAIRWAY_DAILY_REPORT_AUDIENCE` exactly matches the private worker URL and Scheduler OIDC audience |
+| Snapshot store | `FAIRWAY_DAILY_REPORT_BUCKET` names a dedicated private bucket in the same environment; uniform bucket access, enforced public-access prevention, lifecycle deletion after 30 days |
+| Workspace secret | `FAIRWAY_GMAIL_OAUTH_FILE` points to a read-only Secret Manager mount, not a plaintext environment value or repository file |
+| Secret JSON schema | `sender` exactly `admin@fairwayrefresh.com`, plus non-empty `client_id`, `client_secret`, `refresh_token`; never print values |
+| Scheduler | Every minute (`* * * * *`), HTTP POST with JSON `{}`, `Content-Type: application/json`, OIDC caller/audience above; UTC Scheduler timezone, with local-day decisions made by the worker |
+| Worker resources | 1 GiB memory, 600-second request timeout, concurrency 1; bounded eight-minute drain and 50 deliveries per invocation, document-ID pagination; use a small bounded maximum instance count |
+| Firestore history | Verify PITR enabled in the release environment before activation; whole-minute fallback history must be available |
+
+Authorize OAuth offline consent as the actual Admin Workspace account using the
+Gmail API and scope `https://www.googleapis.com/auth/gmail.send`. Use the
+authorized internal Workspace application/production consent policy, not an
+expiring testing-mode grant or domain-wide delegation. OAuth application/client,
+sender authorization and refresh-token custody are release prerequisites.
+No credential or token may enter source, build artifacts, terminal output or logs.
+
+Least privilege:
+
+- Worker service account: existing approved Firestore data-access role; bucket
+  object **creator** and **viewer** only for the report bucket; Secret Manager
+  accessor only for this sending secret. It does not need bucket administration,
+  object overwrite/deletion, Firebase Auth administration or domain delegation.
+- Scheduler caller: Cloud Run invoker only on the private worker. Do not grant
+  `allUsers` or `allAuthenticatedUsers` invocation. The handler independently
+  verifies OIDC signature/audience, exact email and `email_verified`.
+- Release operator retains the established controlled build/deploy/act-as roles;
+  do not expand runtime privileges to accomplish deployment.
+- Configure a Cloud Monitoring log-based alert on
+  `jsonPayload.event="daily_cart_report_failure"` with ERROR severity, routed to
+  the approved Fairway Refresh administration notification channel. Include the
+  worker service and resource; ensure failed Scheduler invocations also alert.
+  Test alert delivery during controlled release, not merely policy creation.
+- The report job/day/cursor/incident collections remain server-only under the
+  existing default-deny client rules. Standard Firestore single-field indexes
+  support state/document-ID queue traversal; preserve the existing request index.
+
+### Controlled integration, activation and rollback
+
+1. Release only from the reviewed merged source. Capture source SHA and existing
+   Admin/Hosting serving identities immediately before deployment; dated records
+   are not a current rollback lookup.
+2. Obtain explicit CPO production-deployment authorization. Provision the private
+   bucket, mounted Workspace secret, least-privilege runtime/caller identities and
+   monitoring. Stage the private worker with delivery disabled and Scheduler
+   paused. Stage the necessary Admin revision and frontend build, preserving
+   the previous revisions/Hosting version for rollback. Receiver, notifier,
+   devices, firmware and existing operational records remain untouched.
+3. Verify source/runtime identities, private invocation denial, expected indexes,
+   PITR, snapshot storage controls, logo assets and Customer configuration
+   defaults. No Customer is automatically enabled by this source change.
+4. Obtain explicit live-email/activation authorization and the director's actual
+   email. Configure only CUST-0001 initially. Enable the worker and Scheduler
+   during the agreed validation window; perform an authorized close-out/report
+   scenario and 10 PM fallback validation, including an inactive day.
+5. Verify actual recipient inbox receipt, exact subject/body, both readable PDFs,
+   operator/local snapshot, source outcome/sales/inventory reconciliation,
+   recorded Gmail acknowledgement and operational-alert delivery. Confirm
+   a repeated invocation/retried close-out does not duplicate email. Publish
+   actual revision/source/configuration and acceptance evidence here.
+6. Emergency stop: pause Scheduler and disable the worker delivery gate first;
+   disable Customer daily reporting if needed. Preserve jobs, immutable models,
+   day markers, schedule cursors and incidents. Restore the previous worker/Admin
+   revision and Hosting version using the established traffic/version rollback
+   procedure. Do not delete queues, reset markers or modify historical inventory,
+   requests or sales. Inspect every `sending`/`uncertain` job before resuming:
+   code rollback cannot unsend an email or authorize a duplicate.
+
 ## Current Deployment and OTA Readiness
 
 The Customer-assets/menu-register increment was promoted to production on
@@ -2823,6 +2956,57 @@ No Firestore restoration, migration, deletion or historical-record modification
 occurred. Receiver `fairway-button-receiver-bay-menu-1117`, Hosting, firmware,
 devices and other services were not changed. The increment is complete;
 the release-evidence documentation commit follows through the normal PR flow.
+
+### November 11 sales-total correction (2026-11-18)
+
+After the reporting increment closed, the CPO separately reauthorized correcting
+CUST-0001 / Tony Lema's November 11, 2026 daily sales to $786.00.
+The existing reviewed-correction procedure was applied to the authoritative
+Customer-owned register at
+`customers/CUST-0001/assets/COURSE-0001/sales_days/2026-11-11`.
+The original stored total was 6,979 cents ($69.79, displayed rounded as $70).
+
+One guarded transaction changed only that sales-day document's `total_minor`
+to 78,600, `source` to `reviewed_correction`, and its `note` and `updated_at`.
+The note records CPO authorization, the original amount, the correct amount
+and preservation of the original closeout. The transaction checked the
+Customer owner, Tony Lema asset and expected original values before writing.
+The November 18 native backup was rechecked READY before the write; the
+existing Recovery Guide governs recovery. No restore was performed.
+
+Readback through the production report's `readCourseSales` path returned
+78,600 cents and retained the reviewed correction rather than resynchronizing
+the original closeout amount. The original closeout and its update time were
+unchanged, as were all 16 other existing sales-day documents and update times.
+The authenticated production October 30-November 15 PDF was regenerated:
+it now contains **$786**, not $70, and still shows 61 completed,
+87 service-suspended and 32 cancelled outcomes. No code deployment, migration,
+request/history modification or original-closeout rewrite occurred.
+
+### Missing October sales entries (2026-11-18)
+
+The CPO supplied and authorized six missing CUST-0001 / Tony Lema daily
+sales totals. All six sales-day documents were absent, and no operator
+closeouts existed for these dates. The November 18 native backup was
+rechecked READY. One guarded transaction created the six documents under
+`customers/CUST-0001/assets/COURSE-0001/sales_days`, using the established
+`source: paper_record`, USD cents, an authorization note and `updated_at`:
+
+| Day | Daily sales |
+|---|---:|
+| 2026-10-21 | $360.98 |
+| 2026-10-23 | $432.96 |
+| 2026-10-24 | $1,056.21 |
+| 2026-10-25 | $243.01 |
+| 2026-10-26 | $43.48 |
+| 2026-10-27 | $143.14 |
+
+The transaction verified the Customer ownership state and Tony Lema asset
+and refused to overwrite any existing target document. Database readback
+through `readCourseSales`, the production report's sales-reading path,
+returned each exact amount. All 17 previously existing sales-day documents
+and update times remained unchanged, including the corrected November 11
+$786 total. No closeouts, requests, services, code or deployments changed.
 
 ## Button report one-page layout and service-hours anchoring production release (2026-11-03)
 

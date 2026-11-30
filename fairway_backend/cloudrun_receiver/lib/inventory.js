@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { FieldValue } = require('@google-cloud/firestore');
+const { FieldValue, Timestamp } = require('@google-cloud/firestore');
 const { coursesCollection } = require('./fleet/courses');
 const { getOperatorAssignment } = require('./operator_notifications');
 const { courseOperation } = require('./course_operation');
@@ -863,8 +863,12 @@ async function closeShift(db, customerId, courseId, shiftId, body, actorUid) {
         snapshot.data().status !== 'active' || sessionSnapshot.data()?.shift_id !== shiftId) {
       fail(409, 'shift_unavailable', 'The selected shift is not active for this browser session');
     }
-    const timestamp = new Date();
     const shift = snapshot.data();
+    const { prepareCloseoutReport, writeCloseoutReport } = require('./daily_report_outbox');
+    const reportPlan = await prepareCloseoutReport(db, transaction, {
+      customerId, assetId: courseId, shiftId, operator: shift.staff_name,
+    });
+    const timestamp = reportPlan?.closedAt || new Date();
     const record = {
       ...shiftModel(ref.id, shift), status: 'closed', amount_minor: body.amount_minor, currency_code: 'USD',
       actor_uid: actorUid, session_id: body.session_id, staff_role: shift.staff_role, closed_at: timestamp,
@@ -877,6 +881,7 @@ async function closeShift(db, customerId, courseId, shiftId, body, actorUid) {
       action: 'shift_closed', ...record, operation_id: body.operation_id, created_at: timestamp,
     });
     transaction.set(operation, { fingerprint: hash, result, created_at: timestamp, actor_uid: actorUid });
+    writeCloseoutReport(transaction, reportPlan);
     return result;
   });
 }
@@ -888,22 +893,78 @@ function localDate(value, timezone) {
 async function dailySales(db, customerId, courseId, course, now = new Date()) {
   await storage.assertOwner(db, customerId);
   const timezone = course.timezone || 'UTC';
-  const today = localDate(now, timezone);
   // A single-field bounded time query avoids a composite index and includes DST's longest day.
   const events = await eventsCollection(db, customerId, courseId)
     .where('created_at', '>=', new Date(now.getTime() - 48 * 60 * 60 * 1000)).get();
+  return summarizeDailySales(events.docs, timezone, now);
+}
+
+function summarizeDailySales(documents, timezone, now, { through, reportDay } = {}) {
+  const today = reportDay || localDate(now, timezone);
   const totals = new Map();
-  for (const event of events.docs) {
+  for (const event of documents) {
     const value = event.data();
     if (value.action !== 'sale') continue;
     const timestamp = value.created_at?.toDate ? value.created_at.toDate() : value.created_at;
-    if (!(timestamp instanceof Date) || localDate(timestamp, timezone) !== today) continue;
+    if (!(timestamp instanceof Date) || !Number.isFinite(timestamp.getTime()) ||
+        localDate(timestamp, timezone) !== today || (through && timestamp > through)) continue;
     const row = totals.get(value.product_id) || { product_id: value.product_id, name: value.product_name, units: 0 };
     row.units += value.units;
     totals.set(value.product_id, row);
   }
   const products = [...totals.values()].sort((a, b) => a.name.localeCompare(b.name) || a.product_id.localeCompare(b.product_id));
   return { local_date: today, total_units: products.reduce((sum, product) => sum + product.units, 0), products };
+}
+
+async function inventoryReportSnapshot(db, customerId, serviceId, asOf, reportDay) {
+  if (storage.mode() !== 'customer') fail(503, 'customer_storage_required', 'Customer storage is required for daily reports');
+  const readTime = asOf instanceof Timestamp ? asOf : asOf instanceof Date && Number.isFinite(asOf.getTime())
+    ? Timestamp.fromDate(asOf) : null;
+  if (!readTime) {
+    fail(400, 'invalid_snapshot', 'A valid inventory snapshot time is required');
+  }
+  const snapshotDate = readTime.toDate();
+  const customer = db.collection('customers').doc(identifier(customerId, 'customer_id'));
+  const service = customer.collection('services').doc(identifier(serviceId, 'service_id'));
+  return db.runTransaction(async transaction => {
+    await storage.assertOwner(db, customerId, transaction);
+    const [customerSnapshot, serviceSnapshot] = await Promise.all([
+      transaction.get(customer), transaction.get(service),
+    ]);
+    const serviceData = serviceSnapshot.data();
+    if (!customerSnapshot.exists || !serviceSnapshot.exists || serviceData.service_id !== serviceId ||
+        typeof serviceData.asset_id !== 'string' || !serviceData.timezone) {
+      fail(409, 'invalid_report_service', 'Customer cart service and timezone are required for an inventory report');
+    }
+    const asset = storage.inventoryRef(db, customerId, identifier(serviceData.asset_id, 'asset_id'));
+    const [assetSnapshot, productsSnapshot, events, shifts] = await Promise.all([
+      transaction.get(asset),
+      transaction.get(asset.collection(PRODUCTS_COLLECTION)),
+      transaction.get(asset.collection(EVENTS_COLLECTION)
+        .where('created_at', '>=', new Date(snapshotDate.getTime() - 48 * 60 * 60 * 1000))
+        .where('created_at', '<=', readTime)),
+      transaction.get(shiftsCollection(db, customerId, serviceData.asset_id).where('status', '==', 'active')),
+    ]);
+    const assetData = assetSnapshot.data();
+    if (!assetSnapshot.exists || assetData.type !== 'cart' || assetData.service_id !== serviceId) {
+      fail(409, 'invalid_report_asset', 'Cart inventory asset does not match the Customer service');
+    }
+    if (shifts.docs.some(shift => typeof shift.data().staff_name !== 'string' || !shift.data().staff_name.trim())) {
+      fail(500, 'invalid_report_operator', 'An active inventory shift has no valid operator name');
+    }
+    return {
+      customer_id: customerId, customer_name: customerSnapshot.data().customer_name,
+      course_id: serviceData.course_id || serviceId,
+      course_name: serviceData.course_name || assetData.course_name,
+      timezone: serviceData.timezone,
+      operator_names: [...new Set(shifts.docs.map(shift => shift.data().staff_name))].sort(),
+      products: sortProducts(productsSnapshot.docs
+        .filter(product => product.data().archived !== true)
+        .map(product => ({ ...product.data(), product_id: product.id, quantity: product.data().quantity ?? 0 }))),
+      daily_sales: summarizeDailySales(events.docs, serviceData.timezone, snapshotDate,
+        { through: snapshotDate, reportDay }),
+    };
+  }, { readOnly: true, readTime });
 }
 
 async function createProduct(db, customerId, courseId, body, actorUid) {
@@ -1308,6 +1369,7 @@ module.exports = {
   getInventoryBootstrap,
   requireCourseAccess,
   listInventory,
+  inventoryReportSnapshot,
   configurePublicMenuSlug,
   createCategory,
   createSubcategory,
