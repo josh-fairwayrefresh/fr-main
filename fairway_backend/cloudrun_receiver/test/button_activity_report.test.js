@@ -26,6 +26,13 @@ function reference() {
   return build(fixture.requests);
 }
 
+test('daily report rendering can opt in to an explicit local snapshot time', async () => {
+  const report = reference();
+  const pdf = await renderButtonReport(report, { showSnapshot: true });
+  assert.equal(pdf.toString('latin1').match(/\/Type \/Page\b/g).length, 1);
+  assert.throws(() => renderButtonReport({ ...report, as_of: 'not-a-date' }, { showSnapshot: true }), /snapshot time/);
+});
+
 test('saved reference requests reconcile 63 completed and 20 cancelled records at receipt time', () => {
   const report = reference();
   assert.deepEqual(report.totals, { completed: 63, suspended: 0, cancelled: 20, cart_hours: 0 });

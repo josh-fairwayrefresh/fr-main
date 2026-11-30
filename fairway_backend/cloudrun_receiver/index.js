@@ -2,6 +2,7 @@ const functions = require('@google-cloud/functions-framework');
 const { publicReviewConfiguration, provisionPublicReviewer } = require('./lib/public_sandbox_review');
 const { Firestore, FieldValue } = require('@google-cloud/firestore');
 require('./notifier');
+require('./daily_reports');
 const { PRODUCTION_PROJECT_ID, resolveRuntimeEnvironment } = require('./lib/environment');
 const { createCustomer, updateCustomer } = require('./lib/fleet/customers');
 const { createCourse, getCourseForCustomer, updateCourse, coursesCollection } = require('./lib/fleet/courses');
@@ -1390,6 +1391,7 @@ function createFairwayHandlers(db, {
         customer_id: customerSnap.id,
         customer_name: source.customer_name ?? null,
         comments: source.comments ?? null,
+        daily_reports: source.daily_reports ?? { enabled: false, recipient_email: null },
         field_status: {
           customer_name: availability(source.customer_name),
           comments: availability(source.comments),
@@ -1414,19 +1416,21 @@ function createFairwayHandlers(db, {
   }
 
   async function createAdminCustomer(req, res) {
-    requireBodyFields(req.body, ['customer_name', 'comments']);
+    requireBodyFields(req.body, ['customer_name', 'comments', 'daily_reports']);
     const customer = await createCustomer(db, {
       customerName: req.body.customer_name,
       comments: req.body.comments,
+      dailyReports: req.body.daily_reports,
     });
     return res.status(201).json(customer);
   }
 
   async function patchAdminCustomer(req, res, customerId) {
-    requireBodyFields(req.body, ['customer_name', 'comments']);
+    requireBodyFields(req.body, ['customer_name', 'comments', 'daily_reports']);
     const customer = await updateCustomer(db, customerId, {
       customerName: req.body.customer_name,
       comments: req.body.comments,
+      dailyReports: req.body.daily_reports,
     });
     return res.status(200).json(customer);
   }

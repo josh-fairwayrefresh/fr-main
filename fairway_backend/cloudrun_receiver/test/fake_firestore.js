@@ -55,29 +55,37 @@ function matchesFilter(data, filter) {
 }
 
 class FakeQuery {
-  constructor(db, collectionPath, filters, limitCount, ordering, selectedFields) {
+  constructor(db, collectionPath, filters, limitCount, ordering, selectedFields, cursor) {
     this.db = db;
     this.collectionPath = collectionPath;
     this.filters = filters || [];
     this.limitCount = limitCount || null;
     this.ordering = ordering || null;
     this.selectedFields = selectedFields;
+    this.cursor = cursor;
   }
 
   where(field, op, value) {
-    return new FakeQuery(this.db, this.collectionPath, [...this.filters, { field, op, value }], this.limitCount, this.ordering, this.selectedFields);
+    return new FakeQuery(this.db, this.collectionPath, [...this.filters, { field, op, value }], this.limitCount, this.ordering, this.selectedFields, this.cursor);
   }
 
   orderBy(field, direction = 'asc') {
-    return new FakeQuery(this.db, this.collectionPath, this.filters, this.limitCount, { field, direction }, this.selectedFields);
+    return new FakeQuery(this.db, this.collectionPath, this.filters, this.limitCount, { field, direction }, this.selectedFields, this.cursor);
   }
 
   limit(count) {
-    return new FakeQuery(this.db, this.collectionPath, this.filters, count, this.ordering, this.selectedFields);
+    return new FakeQuery(this.db, this.collectionPath, this.filters, count, this.ordering, this.selectedFields, this.cursor);
   }
 
   select(...fields) {
-    return new FakeQuery(this.db, this.collectionPath, this.filters, this.limitCount, this.ordering, fields);
+    return new FakeQuery(this.db, this.collectionPath, this.filters, this.limitCount, this.ordering, fields, this.cursor);
+  }
+
+  startAfter(snapshot) {
+    if (typeof this.ordering?.field === 'string' || !this.ordering) {
+      throw new Error('Fake cursor only supports document-ID ordering');
+    }
+    return new FakeQuery(this.db, this.collectionPath, this.filters, this.limitCount, this.ordering, this.selectedFields, snapshot.id);
   }
 
   async get() {
@@ -103,8 +111,8 @@ class FakeQuery {
     if (this.ordering) {
       const { field, direction } = this.ordering;
       matches.sort((left, right) => {
-        const leftValue = left.data()[field];
-        const rightValue = right.data()[field];
+        const leftValue = typeof field === 'string' ? left.data()[field] : left.id;
+        const rightValue = typeof field === 'string' ? right.data()[field] : right.id;
         const leftComparable = leftValue instanceof Date ? leftValue.getTime() : leftValue;
         const rightComparable = rightValue instanceof Date ? rightValue.getTime() : rightValue;
         const comparison = leftComparable < rightComparable ? -1 : leftComparable > rightComparable ? 1 : 0;
@@ -112,7 +120,8 @@ class FakeQuery {
       });
     }
 
-    const limited = this.limitCount ? matches.slice(0, this.limitCount) : matches;
+    const afterCursor = this.cursor ? matches.filter(snapshot => snapshot.id > this.cursor) : matches;
+    const limited = this.limitCount ? afterCursor.slice(0, this.limitCount) : afterCursor;
     return new FakeQuerySnapshot(this.selectedFields === undefined ? limited : limited.map(snapshot =>
       new FakeDocSnapshot(this.db, snapshot.ref.path, Object.fromEntries(this.selectedFields
         .filter(field => Object.hasOwn(snapshot.data(), field)).map(field => [field, snapshot.data()[field]])))));

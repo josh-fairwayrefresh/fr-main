@@ -40,7 +40,8 @@ function salesRegister(db, customerId, courseId) {
 }
 
 // Syncs close-out days in [start, end) into the register and returns Map(day -> total_minor).
-async function readCourseSales(db, { customerId, courseId, course, days, today, start, end, now = new Date() }) {
+async function readCourseSales(db, { customerId, courseId, course, days, today, start, end, now = new Date(),
+  readOnly = false, endInclusive = false }) {
   const wanted = days.filter(day => day <= today);
   if (!wanted.length) return new Map();
   const register = salesRegister(db, customerId, courseId);
@@ -49,7 +50,7 @@ async function readCourseSales(db, { customerId, courseId, course, days, today, 
     const [docs, closures] = await Promise.all([
       Promise.all(wanted.map(day => transaction.get(register.doc(day)))),
       transaction.get(inventoryRef(db, customerId, courseId)
-        .collection('inventory_shift_closures').where('closed_at', '>=', start).where('closed_at', '<', end)),
+        .collection('inventory_shift_closures').where('closed_at', '>=', start).where('closed_at', endInclusive ? '<=' : '<', end)),
     ]);
     const stored = new Map();
     docs.forEach((doc, index) => { if (doc.exists) stored.set(wanted[index], doc.data()); });
@@ -62,7 +63,7 @@ async function readCourseSales(db, { customerId, courseId, course, days, today, 
       const next = { day, total_minor: closeout.total_minor, currency_code: 'USD', source: CLOSEOUT_SOURCE,
         closeout_count: closeout.count, closeout_total_minor: closeout.total_minor, updated_at: now };
       stored.set(day, next);
-      transaction.set(register.doc(day), next);
+      if (!readOnly) transaction.set(register.doc(day), next);
     }
     return new Map(wanted.filter(day => Number.isSafeInteger(stored.get(day)?.total_minor))
       .map(day => [day, stored.get(day).total_minor]));

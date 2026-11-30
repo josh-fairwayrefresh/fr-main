@@ -47,7 +47,17 @@ function windowText(report) {
   return dates;
 }
 
-function renderButtonReport(report) {
+function renderButtonReport(report, { showSnapshot = false } = {}) {
+  let localSnapshot;
+  if (showSnapshot) {
+    const snapshot = new Date(report.as_of);
+    if (!report.as_of || !Number.isFinite(snapshot.getTime()) || !report.course.timezone) {
+      throw new ButtonReportError('A valid snapshot time and Course timezone are required.', 422);
+    }
+    localSnapshot = new Intl.DateTimeFormat('en-US', { timeZone: report.course.timezone,
+      year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+      timeZoneName: 'short' }).format(snapshot);
+  }
   if (report.locations.length > MAX_LOCATIONS) {
     throw new ButtonReportError(`More than ${MAX_LOCATIONS} locations exceed the readable legend limit. Choose a shorter range.`, 413);
   }
@@ -228,6 +238,7 @@ function renderButtonReport(report) {
     });
     text('Time of day', 36, top - 12, 7);
     if (report.weather_available) text('Avg temp', 36, top - 45 - extra, 7);
+    if (showSnapshot) text(`Snapshot: ${localSnapshot}`, 36, 580, 8);
     pdf.end();
   });
 }

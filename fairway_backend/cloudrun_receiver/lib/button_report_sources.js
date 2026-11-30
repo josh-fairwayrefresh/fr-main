@@ -19,7 +19,7 @@ async function collectRequestPages(getPage) {
   }
 }
 
-function createReportSources(db, { fetchImpl = (...args) => fetch(...args) } = {}) {
+function createReportSources(db, { fetchImpl = (...args) => fetch(...args), readOnly = false } = {}) {
   const deadline = Date.now() + 45000;
   function checkDeadline() {
     if (Date.now() >= deadline) throw new ButtonReportError('Generation exceeded 45 seconds. Choose a shorter range and retry.', 503);
@@ -77,7 +77,7 @@ function createReportSources(db, { fetchImpl = (...args) => fetch(...args) } = {
     async weather({ customerId, courseId, course, days, today, now }) {
       checkDeadline();
       return readCourseWeather(db, { customerId, courseId: course.context_course_id || courseId,
-        course, days, today, now, fetchImpl }).catch(error => {
+        course, days, today, now, fetchImpl, readOnly }).catch(error => {
         console.error('Button report weather read failed:', { code: error.code, message: error.message });
         return null;
       });
@@ -86,7 +86,7 @@ function createReportSources(db, { fetchImpl = (...args) => fetch(...args) } = {
     async sales({ customerId, courseId, course, days, today, start, end, now }) {
       checkDeadline();
       return readCourseSales(db, { customerId, courseId: course.asset_id || courseId,
-        course, days, today, start, end, now }).catch(error => {
+        course, days, today, start, end, now, readOnly, endInclusive: readOnly }).catch(error => {
         console.error('Button report total sales read failed:', { code: error.code, message: error.message });
         return null;
       });

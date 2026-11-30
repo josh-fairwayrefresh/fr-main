@@ -2,10 +2,10 @@ import ExcelJS from 'exceljs';
 import { formatPublishedAt, INVENTORY_STATE_LABELS } from './inventoryModel.mjs';
 
 export const INVENTORY_WORKBOOK_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const GREEN = '183E2C';
-const LIGHT = 'EDF3EF';
+const NAVY = 'FF1F3A4D';
+const LIGHT = 'FFF4F7F9';
 
-export async function inventoryViewWorkbook({ course, inventory, auditHistory, products, archivedProducts, category, subcategory, operator, exportedAt = new Date() }) {
+export async function inventoryViewWorkbook({ course, inventory, auditHistory, products, archivedProducts, category, subcategory, operator, exportedAt = new Date(), logoBytes }) {
   if (!inventory.timezone) throw new Error('Course timezone is not configured. Export requires a Course-local timestamp.');
   if (!auditHistory || auditHistory.timezone !== inventory.timezone || !Array.isArray(auditHistory.audits)) {
     throw new Error('Confirmed Course audit history is required for export.');
@@ -13,6 +13,14 @@ export async function inventoryViewWorkbook({ course, inventory, auditHistory, p
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Fairway Refresh';
   workbook.created = exportedAt;
+  const logoUrl = new URL('../assets/fairway-refresh-report-logo.png', import.meta.url);
+  let logo = logoBytes;
+  if (!logo) {
+    const response = await fetch(logoUrl);
+    if (!response.ok) throw new Error('Fairway Refresh workbook logo could not be loaded.');
+    logo = await response.arrayBuffer();
+  }
+  const logoId = workbook.addImage({ buffer: logo, extension: 'png' });
   const sheet = workbook.addWorksheet('Inventory Report', {
     views: [{ showGridLines: false }],
     pageSetup: {
@@ -23,16 +31,19 @@ export async function inventoryViewWorkbook({ course, inventory, auditHistory, p
   });
   const widths = [29, 24, 14, 8, 3, 29, 24, 14, 8];
   widths.forEach((width, index) => { sheet.getColumn(index + 1).width = width; });
-  function textRow(row, text, { size = 10, bold = false, fill } = {}) {
-    sheet.mergeCells(row, 1, row, 9);
+  function textRow(row, text, { size = 10, bold = false, fill, endColumn = 9 } = {}) {
+    sheet.mergeCells(row, 1, row, endColumn);
     const cell = sheet.getCell(row, 1);
     cell.value = text;
-    cell.font = { name: 'Arial', size, bold, color: { argb: GREEN } };
+    cell.font = { name: 'Arial', size, bold, color: { argb: NAVY } };
     cell.alignment = { vertical: 'middle', wrapText: true };
     if (fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
     sheet.getRow(row).height = Math.ceil(text.length / (size > 10 ? 85 : size === 9 ? 175 : 150)) * (size + 3) + 2;
   }
-  textRow(1, 'Fairway Refresh | Inventory Report', { size: 16, bold: true });
+  textRow(1, 'Fairway Refresh | Inventory Report', { size: 16, bold: true, endColumn: 7 });
+  sheet.getRow(1).height = 32;
+  sheet.addImage(logoId, { tl: { col: 7, row: 0.15 }, ext: { width: 138, height: 138 * 125 / 740 } });
+  sheet.getCell('A1').border = { bottom: { style: 'medium', color: { argb: NAVY } } };
   textRow(2, `Customer: ${inventory.customer_name || course.customer_name || course.customer_id} (${course.customer_id})    |    Course: ${inventory.course_name || course.course_name} (${course.course_id})`, { bold: true });
   textRow(3, `Exported: ${formatPublishedAt(exportedAt, inventory.timezone)} (${inventory.timezone})    |    Operator: ${operator || 'Not selected'}`);
   const filtered = category !== 'all' || subcategory !== 'all';
@@ -53,7 +64,7 @@ export async function inventoryViewWorkbook({ course, inventory, auditHistory, p
         const cell = sheet.getCell(start, offset + column + 1);
         cell.value = heading;
         cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFF' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
         cell.alignment = { vertical: 'middle' };
       }
       items.forEach((item, index) => {
@@ -65,7 +76,7 @@ export async function inventoryViewWorkbook({ course, inventory, auditHistory, p
           const cell = sheet.getCell(row, offset + column + 1);
           // Strings remain literal XLSX cells, including formula-like product names.
           cell.value = value;
-          cell.font = { name: 'Arial', size: 10, color: { argb: GREEN } };
+          cell.font = { name: 'Arial', size: 10, color: { argb: NAVY } };
           cell.alignment = { vertical: 'middle', wrapText: true, horizontal: typeof value === 'number' ? 'right' : 'left' };
           if (typeof value === 'number') cell.numFmt = '0';
           if (index % 2 === 0) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT } };
@@ -119,9 +130,9 @@ export async function inventoryViewWorkbook({ course, inventory, auditHistory, p
   history.eachRow((row, index) => {
     row.height = Math.max(row.height || 0, 32);
     row.eachCell(cell => {
-      cell.font = { name: 'Arial', size: index === 1 ? 14 : 10, bold: index === 1 || index === 5, color: { argb: index === 5 ? 'FFFFFF' : GREEN } };
+      cell.font = { name: 'Arial', size: index === 1 ? 14 : 10, bold: index === 1 || index === 5, color: { argb: index === 5 ? 'FFFFFF' : NAVY } };
       cell.alignment = { vertical: 'middle', wrapText: true };
-      if (index === 5 || (index > 5 && index % 2 === 0)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: index === 5 ? GREEN : LIGHT } };
+      if (index === 5 || (index > 5 && index % 2 === 0)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: index === 5 ? NAVY : LIGHT } };
       row.height = Math.max(row.height, Math.ceil(String(cell.value || '').length / (index <= 4 ? 95 : cell.col === 1 ? 35 : 45)) * 14);
     });
   });
