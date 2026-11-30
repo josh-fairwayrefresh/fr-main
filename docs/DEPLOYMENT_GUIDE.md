@@ -2,13 +2,14 @@
 
 ## Daily BevCart Reports — prepared release
 
-**Status:** source-integrated and locally validated on
-`feature/daily-bevcart-reports-20261129`, based on
-`a6fce3b3d196df7641f4ead1670f9ec666782cdc`. Source publication and PR status
-are recorded by the merge evidence after that workflow completes. No production
-deployment, production Customer change, Workspace credential provisioning or
-real email send is performed as part of this source increment. The existing
-authorized historical sales-correction documentation below is preserved separately.
+**Status:** source-integrated into `main` through PR #44. Source commit
+`2d1e6b3890b7e11fcfc7a698a03aca90cc79c2b7` was merged in
+`04f5dfc72930ec3cb86ea1bf08c633a61e045fca` on 2026-11-30. It was implemented
+on `feature/daily-bevcart-reports-20261129` from
+`a6fce3b3d196df7641f4ead1670f9ec666782cdc`. No production deployment,
+production Customer change, Workspace credential provisioning or real email
+send was performed. The existing authorized historical sales-correction
+documentation below is preserved separately.
 The [UX owner](UX_SPECIFICATION.md#daily-bevcart-reports) defines accepted behavior
 and presentation; this section is a prepared release procedure, not live evidence.
 
