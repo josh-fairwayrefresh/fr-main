@@ -8,19 +8,21 @@
 on `feature/daily-bevcart-reports-20261129` from
 `a6fce3b3d196df7641f4ead1670f9ec666782cdc`. Stage 1 production deployment from
 reviewed `main` at `4dcecca61fa14c0ed09872c034107d4f428f3270` completed on
-2026-11-30 with delivery disabled and the Scheduler paused. No Customer
-reporting setting was changed; no Workspace credential was provisioned and no
-report email or delivery test was sent. See the release evidence below. The
-existing authorized historical sales-correction documentation is preserved
-separately.
+2026-11-30 with delivery disabled and the Scheduler paused. Stage 2 was
+subsequently authorized and completed on 2026-11-30; the production activation
+record below owns its sender, Customer configuration, live delivery, monitoring,
+Scheduler and rollback evidence. The Stage 1 record retains its accurate
+at-completion state. The existing authorized historical sales-correction
+documentation is preserved separately.
 The [UX owner](UX_SPECIFICATION.md#daily-bevcart-reports) defines accepted behavior
 and presentation; the configuration and activation steps below remain the
-canonical release procedure, with Stage 1 deployment evidence recorded above.
+canonical release procedure, with Stage 1 and Stage 2 evidence recorded here.
 
 ### Stage 1 production deployment — 2026-11-30
 
-**State:** application and private infrastructure deployed from reviewed `main`;
-delivery is not activated. This record does not authorize Stage 2.
+**State at Stage 1 completion:** application and private infrastructure deployed
+from reviewed `main`; delivery was not activated. Stage 2 was not authorized at
+that point; its subsequent authorization and outcome are recorded below.
 
 | Area | Deployed state | Rollback / verification |
 |---|---|---|
@@ -35,10 +37,45 @@ delivery is not activated. This record does not authorize Stage 2.
 | Customer settings | Read-only projection of `daily_reports.enabled` found 2 Customer documents and 0 enabled; recipient addresses were not read | No Customer setting or operational record was modified. |
 | Non-destructive smoke | Both production Hosting origins returned HTTP 200; authenticated Admin dashboard, Customer & Courses, Inventory, Cart Operations and Reports views loaded; a Cart Performance report generated for a seven-day Course-local range; unauthenticated Admin bootstrap returned 401; unauthenticated worker POST returned 403 | CUST-0001 reporting checkbox was unchecked and its recipient field blank. A read-only Firestore projection found 2 Customer documents and 0 enabled. No form was saved and no operational control was activated. |
 
-No report email, Scheduler invocation, live delivery test or alert test was
-performed. Stage 2 prerequisites include an authorized Workspace offline OAuth
-credential mounted from Secret Manager, verified alert delivery, explicit
-activation authorization and only the approved CUST-0001 recipient configuration.
+At Stage 1 completion, no report email, Scheduler invocation, live delivery
+test or alert test had been performed. Stage 2 prerequisites then included an
+authorized Workspace offline OAuth credential mounted from Secret Manager,
+verified alert delivery, explicit activation authorization and only the
+approved CUST-0001 recipient configuration. Their completion is recorded below.
+
+### Stage 2 production activation — 2026-11-30
+
+**State:** active for CUST-0001 only. The approved temporary recipient is
+`admin@fairwayrefresh.com`; all other Customers remain disabled. No receiver,
+notifier, firmware, device, inventory, sales or historical operational records
+were changed.
+
+| Area | Production state and verification | Safe stop / rollback |
+|---|---|---|
+| Source | Reviewed `main` baseline `082b5b011c935801ee02f549a6e0f144d386426f`, including the controlled-report validation support merged through PR #47. The worker image is `sha256:f62899628d613e10fc79dfe8e4220227b335fbb9ed315ce18655ab5ccf30c8dc`. No new application source was deployed during Stage 2. | Keep the reviewed source and image identity with this record; do not treat configuration revisions as source changes. |
+| Admin and Hosting | No Stage 2 Admin or Hosting deployment occurred. Admin remains `fairway-admin-00050-wr5`, image `sha256:a2eb3586d85aa6e43e688df0da3a0dd9251bc1ca1636763ebfae186f7f17db67`. Hosting remains the Stage 1 live version `0a95e360cd3d7fe9`, release `1796001152147000`. | Stage 1 retains the verified Admin and Hosting rollback identities. |
+| Private worker | Ready revision `fairway-daily-reports-00006-ngm`, serving 100%; 1 GiB, 600-second timeout, concurrency 1; runtime identity `fairway-daily-reports@savvy-kit-496703-r5.iam.gserviceaccount.com`. Cloud Run IAM grants `roles/run.invoker` only to the Scheduler service account. | Pause the Scheduler and set the delivery gate false before any rollback. |
+| Workspace sender | Secret Manager secret `fairway-daily-report-gmail-oauth`, enabled version 1, mounted read-only at `/secrets/daily-report/oauth.json`. Only the worker runtime identity has `roles/secretmanager.secretAccessor`. The approved Workspace sender identity `admin@fairwayrefresh.com` was verified in the received controlled and scheduled messages. Secret material was not exposed. | Preserve the secret and its access boundary; do not rotate or broaden access as a rollback shortcut. |
+| Delivery configuration | `FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED=true`; all four `FAIRWAY_DAILY_REPORT_CONTROLLED_TEST_*` environment values are absent from the active revision. | Emergency stop: set the gate to `false`; do not replay sent or uncertain deliveries. |
+| Scheduler | Existing job `projects/savvy-kit-496703-r5/locations/us-central1/jobs/fairway-daily-reports` is `ENABLED`, every minute in UTC, POST body `{}`. OIDC uses `fairway-daily-reports-sched@savvy-kit-496703-r5.iam.gserviceaccount.com` and audience `https://fairway-daily-reports-6m5kxocxxa-uc.a.run.app` (no trailing slash). The first normal invocation returned HTTP 200; the 2026-11-30 22:20:13Z attempt also completed successfully. | Pause this job first, then disable the worker gate. Preserve outbox, day markers and schedule cursors. |
+| Monitoring | Production policy `4272581671305557285` remains enabled and routed to email channel `10516233871415035595` (`admin@fairwayrefresh.com`). A fresh controlled marker opened an incident and an actual notification email was received. The earlier failed test's cause was not established; the fresh test succeeded without changing the production channel. Temporary test policy `16703181250695123898` was removed. | Keep the production policy and channel enabled; remove only explicitly temporary test resources. |
+| Customer settings | CUST-0001 is enabled with recipient `admin@fairwayrefresh.com`. CUST-0002 remains disabled; the current Customer projection found no other Customer enabled. Each enabled cart service under CUST-0001 is independently eligible, as required by the product contract. | Disable CUST-0001 reporting if required after pausing the Scheduler and disabling the worker gate. Do not edit other Customer settings. |
+| Controlled report validation | Two durable validation runs were preserved. The first exposed that Gmail used `josh@fairwayrefresh.com`; the CPO added the approved send-as alias. The corrected run was received from `admin@fairwayrefresh.com` with the approved subject/body and both readable PDFs. | Preserve both validation records and immutable snapshots. Do not replay either sent run. |
+| First scheduled operation | The first normal tick caught up the 2026-11-29 10 PM local fallback for `COURSE-0001` and `COURSE-0004`, both CUST-0001 services. Both durable jobs are `sent` to `admin@fairwayrefresh.com` at snapshot `2026-11-30T06:00:00Z` (job IDs `b4544c617bbda21e811d289b0347a0b98fdb7a65c7bafea635e0380f55d2b9dd` and `6ad652be52197b95794b12f8538005ac13bcb14d8db54bab8db495b517c38e22`). Gmail showed both messages in the recipient inbox; opening the `COURSE-0004` email confirmed the approved sender, subject/body and `inventory.pdf` plus `on-course-metrics.pdf`. The corrected controlled test separately confirmed both PDFs were readable. No CUST-0002 report was created. | Preserve sent jobs, immutable snapshots, day markers and cursors. Inspect any `sending` or `uncertain` job before resuming. |
+| Temporary resources and runtime observation | Temporary validation Scheduler jobs were deleted; the only remaining Scheduler job is the production job. The temporary Monitoring policy was deleted. Validation records/snapshots remain preserved as required by the Recovery Guide. The successful report invocations emitted Node `MaxListenersExceededWarning` messages for `PassThrough` listeners; both Scheduler requests returned HTTP 200 and the reports were sent. | The warning did not block delivery; monitor subsequent runs for recurrence or degradation. |
+
+No separate Admin or Hosting smoke deployment was needed because those surfaces
+were not changed in Stage 2; their Stage 1 authenticated smoke evidence remains
+the applicable regression evidence. The first scheduled fallback is an expected
+catch-up, not a replay of either controlled validation. The active revision has
+no controlled-test target values.
+
+For emergency stop, pause the Scheduler and disable the worker delivery gate
+first; disable CUST-0001 reporting if needed. Preserve sent/uncertain records,
+immutable models, day markers, schedule cursors and incidents. Follow the
+[Recovery Guide](RECOVERY_GUIDE.md#daily-report-snapshot-and-delivery-recovery)
+before any manual retry. Do not route traffic to a revision retaining temporary
+validation targets.
 
 ### Source and local validation
 

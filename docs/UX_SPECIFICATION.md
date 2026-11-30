@@ -770,10 +770,11 @@ another inventory ledger or change reporting calculations.
   review, not automatically resent. A disabled Customer or changed recipient
   blocks a previously queued delivery rather than silently redirecting it.
 
-Source integration and automated validation are local. Actual inbox acceptance,
-production deployment and live scheduling/recipient activation remain separate
-controlled operations. The [deployment owner](DEPLOYMENT_GUIDE.md#daily-bevcart-reports--prepared-release)
-owns release configuration and evidence; the
+Source integration and automated validation are distinct from production
+operation. Stage 2 deployment, actual inbox acceptance, alert delivery and
+CUST-0001 activation completed on 2026-11-30; the
+[deployment owner](DEPLOYMENT_GUIDE.md#stage-2-production-activation--2026-11-30)
+owns the dated release evidence. The
 [recovery owner](RECOVERY_GUIDE.md#daily-report-snapshot-and-delivery-recovery)
 owns exact-snapshot retention and uncertain-send handling.
 
