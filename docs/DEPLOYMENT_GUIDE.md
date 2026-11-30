@@ -6,12 +6,39 @@
 `2d1e6b3890b7e11fcfc7a698a03aca90cc79c2b7` was merged in
 `04f5dfc72930ec3cb86ea1bf08c633a61e045fca` on 2026-11-30. It was implemented
 on `feature/daily-bevcart-reports-20261129` from
-`a6fce3b3d196df7641f4ead1670f9ec666782cdc`. No production deployment,
-production Customer change, Workspace credential provisioning or real email
-send was performed. The existing authorized historical sales-correction
-documentation below is preserved separately.
+`a6fce3b3d196df7641f4ead1670f9ec666782cdc`. Stage 1 production deployment from
+reviewed `main` at `4dcecca61fa14c0ed09872c034107d4f428f3270` completed on
+2026-11-30 with delivery disabled and the Scheduler paused. No Customer
+reporting setting was changed; no Workspace credential was provisioned and no
+report email or delivery test was sent. See the release evidence below. The
+existing authorized historical sales-correction documentation is preserved
+separately.
 The [UX owner](UX_SPECIFICATION.md#daily-bevcart-reports) defines accepted behavior
-and presentation; this section is a prepared release procedure, not live evidence.
+and presentation; the configuration and activation steps below remain the
+canonical release procedure, with Stage 1 deployment evidence recorded above.
+
+### Stage 1 production deployment — 2026-11-30
+
+**State:** application and private infrastructure deployed from reviewed `main`;
+delivery is not activated. This record does not authorize Stage 2.
+
+| Area | Deployed state | Rollback / verification |
+|---|---|---|
+| Source | `main` at `4dcecca61fa14c0ed09872c034107d4f428f3270` | No tracked source changes were present at deployment. |
+| Admin | `fairway-admin-00050-wr5`, image `sha256:a2eb3586d85aa6e43e688df0da3a0dd9251bc1ca1636763ebfae186f7f17db67`, serving 100% | Pre-deployment rollback: `fairway-admin-report-projection-1118`, image `sha256:3200aec55a1c54f54fea8577d894b90b0ddc60df8100796b7011bf9f6f66796d`. Restore with the established Cloud Run traffic procedure. |
+| Hosting | Live version `0a95e360cd3d7fe9`, release `1796001152147000` | Pre-deployment rollback version `14342fd7ffbc062d`, release `1794943106638000`, remains retained. Restore through the established Firebase Hosting release rollback procedure. |
+| Private worker | `fairway-daily-reports-00003-6ws`, image `sha256:a93081317b5be9037ab1e6bd4aa0e89ebae6d5e400c28e86e36e4ce9a65b11dc`; 1 GiB, 600-second timeout, concurrency 1, maximum 2 instances; runtime identity `fairway-daily-reports@…` | No earlier worker existed. Safe rollback is to keep delivery `false` and the Scheduler paused; no worker predecessor is claimed. |
+| Delivery configuration | `FAIRWAY_DAILY_REPORT_DELIVERY_ENABLED=false`; exact worker URL is configured as the OIDC audience. No Gmail OAuth secret was available or mounted. | Keep the gate false. Do not provision credentials or activate delivery without separate authorization. |
+| Scheduler | API enabled; `projects/savvy-kit-496703-r5/locations/us-central1/jobs/fairway-daily-reports`; intended schedule `* * * * *` UTC; state `PAUSED`; no last attempt recorded | Remains paused. The job was first created with a 2028-02-29 schedule, paused, then updated to its intended cadence while paused. |
+| Snapshot storage | `savvy-kit-496703-r5-daily-report-snapshots`, `US-CENTRAL1`, uniform bucket access, public access prevention, 30-day object lifecycle and default 7-day soft-delete retention; worker has object creator/viewer grants | Bucket contains no report snapshots. Preserve it and its lifecycle unless an approved infrastructure rollback requires otherwise. |
+| Monitoring | Enabled alert policy `4272581671305557285` covers worker `daily_cart_report_failure` ERROR logs and failures for the specific Scheduler job; only channel `10516233871415035595` (`admin@fairwayrefresh.com`) is configured | No test alert was sent. Confirm alert delivery during the separately controlled activation stage. |
+| Customer settings | Read-only projection of `daily_reports.enabled` found 2 Customer documents and 0 enabled; recipient addresses were not read | No Customer setting or operational record was modified. |
+| Non-destructive smoke | Both production Hosting origins returned HTTP 200; authenticated Admin dashboard, Customer & Courses, Inventory, Cart Operations and Reports views loaded; a Cart Performance report generated for a seven-day Course-local range; unauthenticated Admin bootstrap returned 401; unauthenticated worker POST returned 403 | CUST-0001 reporting checkbox was unchecked and its recipient field blank. A read-only Firestore projection found 2 Customer documents and 0 enabled. No form was saved and no operational control was activated. |
+
+No report email, Scheduler invocation, live delivery test or alert test was
+performed. Stage 2 prerequisites include an authorized Workspace offline OAuth
+credential mounted from Secret Manager, verified alert delivery, explicit
+activation authorization and only the approved CUST-0001 recipient configuration.
 
 ### Source and local validation
 
