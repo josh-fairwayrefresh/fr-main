@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
   authorizedCustomers,
@@ -9,6 +10,8 @@ import {
   mergeDashboardCourse,
   selectedCourseFromLocation,
 } from '../src/lib/courseContext.mjs';
+
+const inventoryAppSource = await readFile(new URL('../src/InventoryApp.jsx', import.meta.url), 'utf8');
 
 const courses = [
   {
@@ -32,6 +35,12 @@ test('banner identity uses the same normalized names as the shared Course label'
   assert.deepEqual(courseDisplayNames({ customer_name: ' Club \u00b7 East ', course_name: ' South ' }),
     { customer: 'Club \u00b7 East', course: 'South' });
   assert.equal(courseDisplayLabel(null), 'No authorized Course');
+});
+
+test('Inventory identity uses normalized Customer context and never a Monarch fallback', () => {
+  assert.match(inventoryAppSource, /const displayNames = courseDisplayNames\(course\);/);
+  assert.match(inventoryAppSource, /className="inv-eyebrow">\{displayNames\.customer\}/);
+  assert.doesNotMatch(inventoryAppSource, /MONARCH BAY GC/);
 });
 
 test('course selection requires an authorized customer/course pair from URL context', () => {

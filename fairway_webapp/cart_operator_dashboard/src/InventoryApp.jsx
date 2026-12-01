@@ -502,7 +502,7 @@ export default function InventoryApp({ user, apiBaseUrl, courses, isAdmin = fals
     </header>
     <div className="inv-main" inert={menuViewerOpen}>
       <section className="inv-title-row">
-        <div className="inv-title"><p className="inv-eyebrow">{course.customer_name || 'MONARCH BAY GC'}</p><h1>CART INVENTORY MANAGEMENT DASHBOARD</h1><p className="inv-subtitle">{course.course_name}</p></div>
+        <div className="inv-title"><p className="inv-eyebrow">{displayNames.customer}</p><h1>CART INVENTORY MANAGEMENT DASHBOARD</h1><p className="inv-subtitle">{course.course_name}</p></div>
         <section className="inv-daily-sales" aria-label="Today's inventory sales">
           <div className="inv-sales-total"><strong>Sales Today</strong>
             <span>{inventory ? `${inventory.daily_sales?.total_units ?? 0} units sold` : 'Loading…'}</span>

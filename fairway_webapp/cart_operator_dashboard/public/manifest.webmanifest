@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Fairway Refresh Cart Operator",
   "short_name": "Fairway",
-  "description": "Monarch Bay golfer request queue",
+  "description": "Cart operator dashboard and service tools for Fairway Refresh customers.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
