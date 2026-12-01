@@ -11,8 +11,13 @@ async function harness() {
   const customer = db.collection('customers').doc('customer');
   await customer.set({ customer_name: 'Customer' });
   await customer.collection('courses').doc('course').set({ course_name: 'Course', timezone: 'UTC' });
-  await customer.collection('assets').doc('course').set({ type: 'cart', course_id: 'course', course_name: 'Course', timezone: 'UTC' });
-  await customer.collection('services').doc('course').set({ course_id: 'course' });
+  await customer.collection('assets').doc('course').set({
+    type: 'cart', asset_id: 'course', service_id: 'course', course_id: 'course',
+    course_name: 'Course', timezone: 'UTC',
+  });
+  await customer.collection('services').doc('course').set({
+    service_id: 'course', asset_id: 'course', course_id: 'course',
+  });
   await db.collection('user_access').doc('admin').set({ schema_version: 3, admin: true, customer_id: null, menu_ids: [], service_ids: [] });
   const { fairwayAdmin } = createFairwayHandlers(db, {
     verifyOperatorToken: async (uid) => ({ uid }),
@@ -31,6 +36,119 @@ async function harness() {
   };
   return { db, customer, request };
 }
+
+test('new Customer and Cart Course setup provision empty dashboards and canonical public menus', async () => {
+  const { db, request } = await harness();
+  const createdCustomer = await request('POST', '/api/v1/admin/customers', {
+    customer_name: 'New Customer',
+    comments: null,
+    daily_reports: { enabled: false, recipient_email: null },
+  });
+  assert.equal(createdCustomer.statusCode, 201);
+  const customerId = createdCustomer.body.customer_id;
+  let result = await registry.listMenus(db, customerId);
+  assert.equal(result.menus.length, 1);
+  assert.equal(result.menus[0].name, 'restaurant_menu');
+  assert.equal(result.menus[0].type, 'restaurant');
+  assert.equal(result.menus[0].public_url.endsWith(`/${customerId.toLowerCase()}_restaurant_menu`), true);
+
+  const createdCourse = await request('POST', `/api/v1/admin/customers/${customerId}/courses`, {
+    course_name: 'New Cart Course',
+    timezone: 'America/Los_Angeles',
+    comments: null,
+    course_location: null,
+    service_schedule: null,
+    operation_kind: 'cart',
+  });
+  assert.equal(createdCourse.statusCode, 201);
+  result = await registry.listMenus(db, customerId);
+  const cartMenu = result.menus.find((menu) => menu.type === 'cart');
+  const restaurantMenu = result.menus.find((menu) => menu.type === 'restaurant');
+  assert.ok(cartMenu);
+  assert.ok(restaurantMenu);
+  assert.equal(cartMenu.name, 'cart_menu');
+  assert.equal(cartMenu.asset_id, createdCourse.body.course_id);
+  assert.equal(cartMenu.public_url.endsWith(`/${customerId.toLowerCase()}_cart_menu`), true);
+  assert.equal((await db.collection('customers').doc(customerId)
+    .collection('menu_qr_codes').doc(cartMenu.menu_id).get()).exists, true);
+
+  const foreignRestaurant = await request('POST', '/api/v1/admin/customers/customer/menus', {
+    name: 'foreign_restaurant', type: 'restaurant',
+  });
+  assert.equal(foreignRestaurant.statusCode, 201);
+  const cartPublic = await request('GET', `/api/v1/public/menus/${cartMenu.slug}`);
+  assert.equal(cartPublic.statusCode, 200);
+  assert.equal(cartPublic.body.products.length, 0);
+  assert.equal(cartPublic.body.restaurant_menu_slug, restaurantMenu.slug);
+  const restaurantPublic = await request('GET', `/api/v1/public/menus/${restaurantMenu.slug}`);
+  assert.equal(restaurantPublic.statusCode, 200);
+  assert.equal(restaurantPublic.body.products.length, 0);
+
+  const secondRestaurant = await request('POST', `/api/v1/admin/customers/${customerId}/menus`, {
+    name: 'second_restaurant_menu', type: 'restaurant',
+  });
+  assert.equal(secondRestaurant.statusCode, 201);
+  const ambiguousCartPublic = await request('GET', `/api/v1/public/menus/${cartMenu.slug}`);
+  assert.equal(Object.hasOwn(ambiguousCartPublic.body, 'restaurant_menu_slug'), false);
+});
+
+test('Admin menu reconciliation is repeatable and preserves inventory, menu settings, and grants', async () => {
+  const { db, customer, request } = await harness();
+  const product = customer.collection('courses').doc('course')
+    .collection('inventory_products').doc('preserved-product');
+  await product.set({ name: 'Water', state: 'on_cart', quantity: 8, stock_revision: 4 });
+  await customer.collection('assets').doc('course-2').set({
+    type: 'cart', asset_id: 'course-2', service_id: 'course-2', course_id: 'course-2',
+    course_name: 'Second Cart', timezone: 'UTC',
+  });
+  await customer.collection('courses').doc('course-2').set({
+    course_name: 'Second Cart', timezone: 'UTC',
+  });
+  await customer.collection('services').doc('course-2').set({
+    service_id: 'course-2', asset_id: 'course-2', course_id: 'course-2',
+  });
+  const existingRestaurant = await request('POST', '/api/v1/admin/customers/customer/menus', {
+    name: 'cafe', type: 'restaurant', aliases: ['customer_cafe'], title: 'Cafe',
+  });
+  assert.equal(existingRestaurant.statusCode, 201);
+  const existingCart = await request('POST', '/api/v1/admin/customers/customer/menus', {
+    name: 'course_menu', type: 'cart', asset_id: 'course', aliases: ['customer_cart'],
+  });
+  assert.equal(existingCart.statusCode, 201);
+  const menuSettingsBefore = (await registry.listMenus(db, 'customer')).menus;
+  await db.collection('user_access').doc('worker').set({
+    schema_version: 3, admin: false, customer_id: 'customer', menu_ids: [], service_ids: ['course'],
+  });
+  const inventoryBefore = (await product.get()).data();
+  const grantsBefore = (await db.collection('user_access').doc('worker').get()).data();
+  const provisionPath = '/api/v1/admin/customers/customer/provision-menus';
+  const denied = await request('POST', provisionPath, {}, 'worker');
+  assert.equal(denied.statusCode, 403);
+  assert.equal((await registry.listMenus(db, 'customer')).menus.length, 2);
+
+  const first = await request('POST', provisionPath, {});
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body.status, 'ready');
+  assert.equal(first.body.created.restaurant_menu, null);
+  assert.equal(first.body.created.cart_menus.length, 1);
+  assert.equal(first.body.readiness.restaurant_menu, true);
+  assert.equal(first.body.readiness.cart_menus, true);
+  assert.deepEqual(first.body.cart_menus.map((entry) => entry.menu.name).sort(), [
+    'cart_menu_course-2', 'course_menu',
+  ]);
+
+  const second = await request('POST', provisionPath, {});
+  assert.equal(second.statusCode, 200);
+  assert.equal(second.body.status, 'ready');
+  assert.deepEqual(second.body.created, { restaurant_menu: null, cart_menus: [] });
+  assert.deepEqual((await product.get()).data(), inventoryBefore);
+  assert.deepEqual((await db.collection('user_access').doc('worker').get()).data(), grantsBefore);
+  const menusAfter = (await registry.listMenus(db, 'customer')).menus;
+  assert.equal(menusAfter.length, 3);
+  assert.deepEqual(menusAfter.filter((menu) =>
+    menu.menu_id === existingRestaurant.body.menu.menu_id ||
+    menu.menu_id === existingCart.body.menu.menu_id), menuSettingsBefore);
+});
 
 test('menu ownership, explicit grants, public aliases, restaurant isolation and archive', async () => {
   const { db, customer, request } = await harness();

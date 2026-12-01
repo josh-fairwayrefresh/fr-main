@@ -1415,13 +1415,14 @@ function createFairwayHandlers(db, {
     });
   }
 
-  async function createAdminCustomer(req, res) {
+  async function createAdminCustomer(req, res, admin) {
     requireBodyFields(req.body, ['customer_name', 'comments', 'daily_reports']);
     const customer = await createCustomer(db, {
       customerName: req.body.customer_name,
       comments: req.body.comments,
       dailyReports: req.body.daily_reports,
     });
+    await customerMenus.ensureProvisionedMenus(db, customer.customer_id, admin.uid);
     return res.status(201).json(customer);
   }
 
@@ -1444,7 +1445,7 @@ function createFairwayHandlers(db, {
     return geocodeCourseLocation(label, { fetchImpl });
   }
 
-  async function createAdminCourse(req, res, customerId) {
+  async function createAdminCourse(req, res, customerId, admin) {
     requireBodyFields(req.body, ['course_name', 'timezone', 'comments', 'course_location', 'service_schedule', 'operation_kind']);
     const courseLocation = await resolveCourseLocation(req.body.course_location);
     const course = await createCourse(db, {
@@ -1455,6 +1456,7 @@ function createFairwayHandlers(db, {
       comments: req.body.comments,
       courseLocation: courseLocation ?? null,
     });
+    await customerMenus.ensureProvisionedMenus(db, customerId, admin.uid);
     return res.status(201).json(course);
   }
 
@@ -1708,7 +1710,7 @@ function createFairwayHandlers(db, {
       }
 
       if (req.method === 'POST' && path === '/api/v1/admin/customers') {
-        return await createAdminCustomer(req, res);
+        return await createAdminCustomer(req, res, admin);
       }
       if (req.method === 'POST' && path === '/api/v1/admin/devices') {
         return await provisionAdminDevice(req, res);
@@ -1719,9 +1721,16 @@ function createFairwayHandlers(db, {
         return await patchAdminCustomer(req, res, customerMatch[1]);
       }
 
+      const provisionMenusMatch = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/provision-menus$/);
+      if (req.method === 'POST' && provisionMenusMatch) {
+        return res.status(200).json(await customerMenus.ensureProvisionedMenus(
+          db, decodeURIComponent(provisionMenusMatch[1]), admin.uid
+        ));
+      }
+
       const coursesMatch = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/courses$/);
       if (req.method === 'POST' && coursesMatch) {
-        return await createAdminCourse(req, res, coursesMatch[1]);
+        return await createAdminCourse(req, res, coursesMatch[1], admin);
       }
       const courseMatch = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/courses\/([^/]+)$/);
       if (req.method === 'PATCH' && courseMatch) {

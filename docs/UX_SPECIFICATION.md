@@ -1237,6 +1237,15 @@ production evidence.
   letters, numbers, underscores and hyphens. A rename updates the current URL
   and reserves every previous URL as an alias to the same permanent menu ID.
   There is no independently editable current URL slug.
+- Admin Customer creation automatically registers an empty `restaurant_menu`.
+  Creating a Cart service automatically registers its Cart Menu against the
+  existing Customer cart asset; the first Cart asset uses `cart_menu`, and
+  additional Cart assets use `cart_menu_{asset_id}` to preserve Customer-scoped
+  name and URL uniqueness. These defaults create no inventory products and
+  copy no other Customer's data. An Admin reconciliation action adds only
+  missing defaults and does not change existing inventory, menu identity,
+  aliases or access grants. Customer users still require explicit Admin-managed
+  menu or service grants.
 - Monarch Bay's current cart URL remains its permanent registered URL. New
   menus reuse the existing public route pattern. Printed QR destinations and
   aliases must survive migration and name changes. Monarch's original URL is
@@ -1279,11 +1288,18 @@ production evidence.
   the workspace clearly states that no public menu is registered. Do not
   synthesize a menu identity, alias, QR record or public route. If a cart menu
   is registered, its explicit menu grant remains required; service access does
-  not bypass a missing grant or archived menu.
+  not bypass a missing grant or archived menu. This remains accepted fallback
+  behavior, not a new menu-independent inventory requirement; automatic
+  Customer setup means operators do not need to create or publish a menu before
+  using inventory.
 - One shared golfer-menu template file serves cart and restaurant menus and
   future Customers. Identity, branding and content are supplied as data, not
   Customer-specific template forks or hardcoded URL translations. A reviewed
   template update takes effect across menus through normal deployment.
+- When the same Customer has an active Restaurant Menu, its Cart Menu provides
+  a direct link using that menu's registered canonical URL. The link is omitted
+  when no active Restaurant Menu exists and never resolves through another
+  Customer's menu register.
 - Every public menu header reads **Fairway Refresh logo / AT / Customer logo**
   in one centered row, for cart and restaurant menus alike. The Fairway
   Refresh logo is part of the template: cart menus use the stacked logo with

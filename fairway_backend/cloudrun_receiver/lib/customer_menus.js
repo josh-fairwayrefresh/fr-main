@@ -180,6 +180,118 @@ async function saveMenu(db, customerId, menuId, body, actorUid) {
   });
 }
 
+async function ensureProvisionedMenus(db, customerId, actorUid) {
+  const parent = customerRef(db, customerId);
+  const [customer, menuSnapshot, assetSnapshot, serviceSnapshot] = await Promise.all([
+    parent.get(),
+    parent.collection('menus').get(),
+    parent.collection('assets').get(),
+    parent.collection('services').get(),
+  ]);
+  if (!customer.exists) fail(404, 'customer_not_found', 'Customer not found');
+  if (customer.data().operational_storage?.state === 'maintenance') {
+    fail(503, 'operational_storage_unavailable', 'Customer migration is in progress');
+  }
+
+  const menus = menuSnapshot.docs.map((doc) => model(customerId, doc));
+  const assets = assetSnapshot.docs
+    .filter((doc) => doc.data().type === 'cart')
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const services = new Map(serviceSnapshot.docs.map((doc) => [doc.id, doc.data()]));
+  const assetsById = new Map(assetSnapshot.docs.map((doc) => [doc.id, doc.data()]));
+
+  for (const serviceDoc of serviceSnapshot.docs) {
+    const service = serviceDoc.data();
+    if (service.asset_id !== undefined && service.asset_id !== null) {
+      if (typeof service.asset_id !== 'string') {
+        fail(409, 'cart_asset_mismatch', `Cart service ${serviceDoc.id} has an invalid asset reference`);
+      }
+      const asset = assetsById.get(service.asset_id);
+      if (!asset || asset.type !== 'cart' || asset.service_id !== serviceDoc.id) {
+        fail(409, 'cart_asset_mismatch', `Cart service ${serviceDoc.id} has no matching Customer asset`);
+      }
+    }
+  }
+  for (const assetDoc of assets) {
+    const asset = assetDoc.data();
+    if (typeof asset.service_id !== 'string' || services.get(asset.service_id)?.asset_id !== assetDoc.id) {
+      fail(409, 'cart_service_mismatch', `Cart asset ${assetDoc.id} has no matching Customer service`);
+    }
+  }
+
+  const created = { restaurant_menu: null, cart_menus: [] };
+  const createIfMissing = async (menuBody, matches) => {
+    try {
+      return (await saveMenu(db, customerId, null, menuBody, actorUid)).menu;
+    } catch (error) {
+      if (!(error instanceof inventory.InventoryError) ||
+          !['name_in_use', 'slug_in_use'].includes(error.code)) throw error;
+      const current = (await listMenus(db, customerId)).menus.find(matches);
+      if (current) return current;
+      throw error;
+    }
+  };
+
+  if (!menus.some((menu) => menu.type === 'restaurant')) {
+    const menu = await createIfMissing(
+      { name: 'restaurant_menu', type: 'restaurant' },
+      (candidate) => candidate.type === 'restaurant'
+    );
+    menus.push(menu);
+    created.restaurant_menu = menu.menu_id;
+  }
+
+  for (const assetDoc of assets) {
+    const existing = menus.find((menu) => menu.type === 'cart' && menu.asset_id === assetDoc.id);
+    if (existing) continue;
+
+    const suffix = assetDoc.id.toLowerCase();
+    let name = menus.some((menu) => menu.type === 'cart') ? `cart_menu_${suffix}` : 'cart_menu';
+    const nameInUse = (value) => menus.some((menu) =>
+      inventory.normalizedKey(menu.name) === inventory.normalizedKey(value));
+    if (nameInUse(name) && name === 'cart_menu') name = `cart_menu_${suffix}`;
+    if (nameInUse(name)) {
+      fail(409, 'default_menu_name_conflict', `Cannot provision a unique Cart Menu name for asset ${assetDoc.id}`);
+    }
+
+    const menu = await createIfMissing(
+      { name, type: 'cart', asset_id: assetDoc.id },
+      (candidate) => candidate.type === 'cart' && candidate.asset_id === assetDoc.id
+    );
+    menus.push(menu);
+    created.cart_menus.push(menu.menu_id);
+  }
+
+  const registeredMenus = (await listMenus(db, customerId)).menus;
+  const restaurantMenu = registeredMenus.find((menu) =>
+    menu.type === 'restaurant' && menu.state === 'active') || null;
+  const cartMenus = assets.map((asset) => ({
+    asset_id: asset.id,
+    menu: registeredMenus.find((menu) =>
+      menu.type === 'cart' && menu.asset_id === asset.id && menu.state === 'active') || null,
+  }));
+  const missing = [];
+  if (!restaurantMenu) missing.push('active_restaurant_menu');
+  if (!assets.length) missing.push('cart_inventory_asset');
+  for (const entry of cartMenus) {
+    if (!entry.menu) missing.push(`active_cart_menu:${entry.asset_id}`);
+  }
+
+  return {
+    customer_id: customerId,
+    status: !assets.length ? 'awaiting_cart_asset' : missing.length ? 'incomplete' : 'ready',
+    readiness: {
+      restaurant_menu: Boolean(restaurantMenu),
+      cart_inventory: assets.length > 0,
+      cart_menus: assets.length > 0 && cartMenus.every((entry) => Boolean(entry.menu)),
+    },
+    restaurant_menu: restaurantMenu,
+    cart_menus: cartMenus,
+    created,
+    missing,
+  };
+}
+
 async function requireMenu(db, uid, customerId, menuId, expectedType) {
   const access = await getUserAccess(db, uid);
   if (!access) fail(403, 'user_access_required', 'User access required');
@@ -252,4 +364,21 @@ async function qr(db, customerId, menuId, format) {
   fail(400, 'invalid_format', 'Use png or svg');
 }
 
-module.exports = { assetRef, bootstrap, customerRef, fields, id, listMenus, menuRef, model, namedSlug, qr, registerCustomerAssets, requireMenu, saveMenu, slug, states };
+module.exports = {
+  assetRef,
+  bootstrap,
+  customerRef,
+  ensureProvisionedMenus,
+  fields,
+  id,
+  listMenus,
+  menuRef,
+  model,
+  namedSlug,
+  qr,
+  registerCustomerAssets,
+  requireMenu,
+  saveMenu,
+  slug,
+  states,
+};

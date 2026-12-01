@@ -119,6 +119,13 @@ async function publicMenu(db, slugValue) {
     const menu = menuDoc.data();
     if (menu.state !== 'active') fail(410, 'menu_unavailable', 'Menu unavailable');
     if (![menu.slug, ...(menu.aliases || [])].includes(slug)) fail(404, 'menu_not_found', 'Menu not found');
+    const siblingMenus = menu.type === 'cart'
+      ? await tx.get(registry.customerRef(db, customerId).collection('menus'))
+      : null;
+    const activeRestaurantMenus = siblingMenus?.docs.filter((doc) =>
+      doc.data().type === 'restaurant' && doc.data().state === 'active' &&
+      typeof doc.data().slug === 'string');
+    const restaurantMenu = activeRestaurantMenus?.length === 1 ? activeRestaurantMenus[0] : null;
     const owner = menu.type === 'cart'
       ? storage.inventoryRef(db, customerId, registry.id(menu.asset_id))
       : ref;
@@ -145,6 +152,7 @@ async function publicMenu(db, slugValue) {
     return {
       menu_id: menuDoc.id, type: menu.type, customer_id: customerId, customer_name: customer.data().customer_name || customerId,
       name: menu.name, title: menu.title || menu.name, subtitle: menu.subtitle || null, footer: menu.footer || null,
+      ...(restaurantMenu ? { restaurant_menu_slug: restaurantMenu.data().slug } : {}),
       timezone: menu.timezone || ownerSnap.data().timezone || null,
       updated_at: state.data()?.updated_at || menu.updated_at || null,
       revision: state.data()?.revision ?? state.data()?.inventory_revision ?? 0,

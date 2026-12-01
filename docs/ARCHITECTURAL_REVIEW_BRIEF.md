@@ -60,12 +60,15 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | Repository | `josh-fairwayrefresh/fr-main` |
 | Accepted baseline | `main` |
 | Initial audit commit | `3317a0f720efb13d504ea0e11ef920214b959267` |
+| INC-01 development baseline | `e163ff2c4c06e876b475fe462a9634590e3c9e1c` — accepted `main` after PR #49 |
 | Preserved development branch | `wip/customer-menu-less-inventory-20261130` |
 | Preserved WIP commit | `6d52f26e135d6e5694ca92ec6bc2b9dacf924ec7` |
+| Preserved local WIP state | Five pre-existing dirty documentation files remain in the original WIP checkout; not integrated |
 | Architect review | Completed; consolidated Version 1.0 direction accepted |
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
-| Program Increment execution | Pending INC-01 |
+| CPO product clarification | B-06 covers automatic Customer inventory/menu provisioning; F-012 is unsupported and closed |
+| Program Increment execution | INC-01 in progress; Placeholder Hills production qualification and CPO acceptance remain open |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -601,7 +604,7 @@ The following register consolidates material findings and decisions from the Arc
 | F-009 | Explicit feature activation and access grants | 2, 7 | Accepted intentional behavior |
 | F-010 | Deferred administrative workflows | 2, 8 | Incorporate into target-state roadmap; Customer exit and archiving are excluded under D-005 |
 | F-011 | Engineering-agent dependency for device provisioning | 8 | Establish durable Admin-controlled solution |
-| F-012 | Unfinished menu-less inventory development | 4 | Reconcile and evaluate |
+| F-012 | Unsupported menu-independent inventory requirement | 4 | Closed — CPO confirmed it is not a product requirement; preserve accepted inventory behavior and retain WIP without integration |
 | F-013 | Reporting worker listener warnings | 11 | Monitor; investigate if material evidence warrants |
 | F-014 | Complete multi-Customer qualification not yet established | 12 | Qualify applicable workflows on Placeholder Hills; preserve CUST-0001 operations |
 | F-015 | Firmware architecture and reliability not yet assessed | 9 | Review accepted firmware behavior and establish evidence-backed follow-up |
@@ -629,9 +632,9 @@ The Architect may combine related work into coherent development increments wher
 | ID | Task | Completion condition | Done |
 | ----- | ----- | ----- | ----- |
 | A-01 | Establish and accept this Review Brief | Architect and CPO accept Version 1.0 governing objectives and initial roadmap | ☒ |
-| A-02 | Establish current development baseline | New work proceeds from accepted main or a current derivative | ☐ |
-| A-03 | Reconcile preserved WIP | Legitimate unfinished work retained without restoring superseded architecture | ☐ |
-| A-04 | Reconcile relevant local documentation | No stale local record governs accepted product development | ☐ |
+| A-02 | Establish current development baseline | New work proceeds from accepted main or a current derivative | ☒ |
+| A-03 | Reconcile preserved WIP | Legitimate unfinished work retained without restoring superseded architecture | ☒ |
+| A-04 | Reconcile relevant local documentation | No stale local record governs accepted product development | ☒ |
 | A-05 | Remove Monarch-specific Inventory fallback | Missing Customer context cannot display another Customer’s identity | ☐ |
 | A-06 | Correct shared PWA metadata | Shared metadata is Customer-neutral or correctly configurable | ☐ |
 | A-07 | Resolve design-review surface disposition | Intended use and exposure established; correction made if necessary | ☐ |
@@ -648,7 +651,7 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☐ |
 | B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☐ |
 | B-05 | Establish repeatable Customer onboarding procedure | Provisioning has a reliable path, safe retry or recovery from interruption, and a clear readiness state | ☐ |
-| B-06 | Resolve menu-independent inventory readiness | Applicable Customers can establish inventory operations without unintended menu dependencies | ☐ |
+| B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention | ☐ |
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
 | B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly | ☐ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
@@ -763,7 +766,7 @@ The sequence below is the agreed planning baseline, not a separate completion re
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
 | INC-00 | Architectural Review Brief alignment and acceptance | Immediate | A-01 |
-| INC-01 | Development baseline and selective WIP reconciliation | A | A-02–A-04 |
+| INC-01 | Accepted development baseline, selective WIP/documentation reconciliation, and automatic Customer inventory/menu provisioning | A | A-02–A-04, B-06 |
 | INC-02 | Shared-product quick wins | A | A-05–A-08 |
 | INC-03 | Capability and provisioning coverage | B | B-01–B-02, C-01 |
 | INC-04 | Placeholder Hills Customer provisioning and isolation qualification | B | B-03–B-09, B-11–B-12 |
@@ -813,6 +816,7 @@ Routine debugging details shall not be accumulated in this Brief.
 | L-004 | Feature availability differs from activation and entitlement | Preserve universal capability alongside explicit configuration and access |
 | L-005 | Customer identity creation differs from operational readiness | Assess complete provisioning coverage, not merely creation of records |
 | L-006 | Reliance on development agents for routine provisioning creates operational risk | Convert repeatable administrative workflows into durable product capabilities |
+| L-007 | Unfinished implementation is not evidence of an outstanding product requirement | Let CPO-confirmed intent govern historical WIP disposition; preserve recoverable work without integrating unsupported functionality |
 
 New entries shall identify their evidence, architectural consequence and affected roadmap items where relevant.
 
