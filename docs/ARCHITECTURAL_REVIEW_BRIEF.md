@@ -157,7 +157,7 @@ Hardware architecture, manufacturing, physical assembly, field serviceability an
 
 Engineering responsibility remains for firmware architecture, communications, power management, device identity, credentials, software-controlled provisioning, fleet management, OTA, diagnostics and Admin-controlled deployment tooling.
 
-The engineering objective is to provide the CPO the software capabilities necessary to provision, deploy and manage devices independently of VSC.
+The engineering objective is to provide the CPO with the software capabilities necessary to provision, deploy and manage devices independently of VSC.
 
 This boundary does not change D-003: Admin-controlled software configuration, provisioning workflows and records remain engineering scope wherever technically feasible; the CPO manages physical execution.
 
@@ -678,7 +678,7 @@ It shall not require completion of every long-term Admin enhancement before comm
 | C-10 | Validate reporting and notification scalability | Processing and delivery behavior appropriate for intended scale | ☐ |
 | C-11 | Validate infrastructure scalability | Architect/VSC provide evidence-based workload, service-level, resource, quota and cost recommendations; any quantitative claims are supported by proportionate validation | ☐ |
 | C-12 | Validate operational recovery | Architect/VSC develop evidence-based recovery objective recommendations; evidence identifies validated systems and failure scenarios, and claims do not exceed demonstrated recovery behavior | ☐ |
-| C-13 | Complete integrated multi-Customer qualification | All governing acceptance principles sufficiently demonstrated | ☐ |
+| C-13 | Complete integrated multi-Customer qualification | Integrated Customer workflows meet applicable transferability and isolation criteria; this does not replace separate scale, recovery or firmware reviews | ☐ |
 | C-14 | Reconcile permanent canonical records | Accepted decisions and implementation evidence reside in their owner documents | ☐ |
 | C-15 | Reconcile remaining product backlog | All accepted deferred work explicitly accounted for | ☐ |
 | C-16 | Review firmware architecture and reliability | Firmware modularity, communications, power management, identity, request processing, diagnostics and OTA are assessed against accepted behavior; any changes are evidence-led | ☐ |
