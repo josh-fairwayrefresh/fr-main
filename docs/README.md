@@ -314,6 +314,9 @@ detailed evidence retained only on its historical branch. No rerun is implied.
   implementation/configuration and deployment rollback remain with their
   respective owners.
 - `docs/feature_backlog.md` — open, deferred engineering work only.
+- `docs/ARCHITECTURAL_REVIEW_BRIEF.md` — temporary working reference for the
+  Commercial Scalability Readiness Program Increment; it coordinates review
+  and roadmap alignment and does not supersede permanent owner documents.
 - `docs/archive.md` — superseded milestones, abandoned work, and lessons;
   historical and non-authoritative.
 - `docs/decisions/` — accepted engineering decision records.
