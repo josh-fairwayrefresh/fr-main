@@ -1071,6 +1071,7 @@ const root = createRoot(document.getElementById('root'));
 if (modeForPath(window.location.pathname) === APP_MODE.PUBLIC_BAY) {
   document.documentElement.classList.add('public-bay-page');
 }
+const isOperatorDesignReview = import.meta.env.DEV && window.location.pathname === '/operator-design';
 root.render(<AccountSignOutProvider getUser={() => auth.currentUser} apiBaseUrl={adminApiBaseUrl} onSignOut={() => signOut(auth)}>
-  {window.location.pathname === '/operator-design' ? <OperatorDesignReview /> : <App />}
+  {isOperatorDesignReview ? <OperatorDesignReview /> : <App />}
 </AccountSignOutProvider>);

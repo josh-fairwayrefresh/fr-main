@@ -9,7 +9,7 @@ const reviewSource = await readFile(
 const mainSource = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
 
 test('static operator design review presents the approved Option C without review controls', () => {
-  assert.match(mainSource, /pathname === '\/operator-design'/);
+  assert.match(mainSource, /import\.meta\.env\.DEV && window\.location\.pathname === '\/operator-design'/);
   assert.equal([...reviewSource.matchAll(/function Option[A-C]/g)].length, 3);
   assert.doesNotMatch(reviewSource, /phone-shell|firebase|operatorRequest|updateRequestStatus/);
   assert.match(reviewSource, /<OptionC empty=\{false\}/);
