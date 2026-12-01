@@ -3,12 +3,12 @@
 ## **Architectural Review Brief and Roadmap to Done**
 
 **Program Increment:** Commercial Scalability Readiness  
- **Version:** 0.1 — Proposed for CPO Acceptance  
+**Version:** 1.0 — Accepted Working Reference<br>
  **Date:** December 1, 2026  
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Planning
+ **Status:** Accepted working reference; Program Increment execution pending
 
 ---
 
@@ -20,7 +20,7 @@ The objective of this Program Increment is to ensure that the entire Fairway Ref
 
 Every released product capability must be transferable to every applicable new Customer through configuration and provisioning, rather than through additional software development.
 
-The review shall encompass the entire product ecosystem, including hardware, firmware, device communications, provisioning, OTA, backend services, databases, frontend applications, administrative tools, security, reporting, infrastructure and operational recovery.
+The review shall encompass the engineering-controlled product ecosystem: firmware, device communications, software-controlled provisioning, OTA, backend services, databases, frontend applications, administrative tools, security, reporting, infrastructure and operational recovery. Under D-007, hardware architecture, manufacturing, physical assembly, field serviceability and physical deployment are CPO responsibilities outside this review.
 
 This is not simply a code quality review. It is a coordinated effort to establish and validate the architectural and operational foundations of a commercially scalable product.
 
@@ -62,10 +62,10 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | Initial audit commit | `3317a0f720efb13d504ea0e11ef920214b959267` |
 | Preserved development branch | `wip/customer-menu-less-inventory-20261130` |
 | Preserved WIP commit | `6d52f26e135d6e5694ca92ec6bc2b9dacf924ec7` |
-| Architect initial review | Completed |
-| VSC independent initial review | Completed |
-| CPO initial clarifications | Completed |
-| Integrated remediation | Pending |
+| Architect review | Completed; consolidated Version 1.0 direction accepted |
+| VSC independent review | Completed; accepted recommendations incorporated |
+| CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
+| Program Increment execution | Pending INC-01 |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -126,6 +126,40 @@ The existing division of administrative responsibilities between Fairway Refresh
 Future delegation of administrative capabilities to Customers shall occur incrementally at the CPO’s direction.
 
 This Program Increment shall not introduce speculative Customer administrative privileges or redesign existing user responsibilities without an approved product requirement.
+
+## **D-005 — Customer Exit and Archiving**
+
+Customer exit, archival, retention-policy development and offboarding workflows are outside this Program Increment.
+
+The current business requirement is satisfied by revoking Customer user access through existing administrative capabilities and preserving existing Customer data.
+
+Do not introduce new lifecycle functionality or reopen accepted authentication and authorization behavior solely to address Customer exit.
+
+Device replacement, retirement and other fleet lifecycle requirements remain within the applicable fleet management scope.
+
+## **D-006 — Placeholder Hills Qualification Environment**
+
+Placeholder Hills, currently CUST-0002, is the designated R\&D and Customer qualification environment within the production platform.
+
+Use Placeholder Hills for applicable end-to-end Customer provisioning, feature transferability, configuration, authorization and operational qualification.
+
+The governing production preservation requirement is that qualification activities must not adversely affect CUST-0001 operational data, configuration, access, device assignments or service continuity.
+
+Continue using isolated development environments and automated tests where appropriate. Production qualification complements rather than replaces relevant engineering verification.
+
+This decision does not provide blanket authorization for production mutations, deployments, flashing or destructive operations. Established authorization boundaries remain in force.
+
+The CPO retains responsibility for manually managing Placeholder Hills and future commercial Customer identity transitions. Do not investigate, categorize, migrate or sanitize Placeholder Hills data as a separate engineering objective.
+
+## **D-007 — Hardware Responsibility Boundary**
+
+Hardware architecture, manufacturing, physical assembly, field serviceability and physical deployment are CPO responsibilities and are outside the architectural review remit. The CPO manages these responsibilities independently.
+
+Engineering responsibility remains for firmware architecture, communications, power management, device identity, credentials, software-controlled provisioning, fleet management, OTA, diagnostics and Admin-controlled deployment tooling.
+
+The engineering objective is to provide the CPO the software capabilities necessary to provision, deploy and manage devices independently of VSC.
+
+This boundary does not change D-003: Admin-controlled software configuration, provisioning workflows and records remain engineering scope wherever technically feasible; the CPO manages physical execution.
 
 # **4\. Governing Architectural Principles**
 
@@ -210,7 +244,7 @@ The following capabilities shall be accounted for in the target-state roadmap.
 | OTA management | Manage releases and device update assignments | Existing capability; review completeness |
 | Reporting | Configure eligibility, recipients and delivery | Existing capability; review completeness |
 | Device health | Monitor device condition and service needs | Review released and planned scope |
-| Lifecycle management | Manage retirement, replacement and deactivation | Known deferred functionality |
+| Fleet device lifecycle | Manage device replacement, retirement and deactivation | Remains within fleet management scope; review existing and planned capability |
 
 This inventory shall be expanded or refined as actual source and product behavior are reviewed.
 
@@ -261,7 +295,7 @@ Initial assessment:
 
 The accepted Customer-owned architecture provides a substantial foundation. Its completeness across all runtime paths and product capabilities remains to be established.
 
-The CPO’s manual Placeholder Hills policy resolves the proposed Customer identity migration requirement.
+The CPO’s manual Placeholder Hills policy resolves the proposed Customer identity migration requirement. Under D-006, Placeholder Hills is also the designated production qualification Customer. Qualification assesses product behavior and isolation without investigating or categorizing Placeholder Hills data as a separate objective, and must preserve CUST-0001 operations.
 
 **Status:** Open — commercial onboarding critical.
 
@@ -288,6 +322,8 @@ Customer creation establishes an identity and selected settings but does not its
 Several provisioning activities remain separate or require engineering procedures.
 
 A single automated onboarding wizard is not an established product requirement. The requirement is complete, reliable and repeatable provisioning through approved administrative workflows.
+
+Placeholder Hills is the designated environment for applicable end-to-end production qualification. Each production operation remains subject to its established authorization and safety boundaries.
 
 **Status:** Open — commercial onboarding critical.
 
@@ -411,25 +447,27 @@ Existing administrative responsibilities shall be preserved.
 
 **Status:** Open — commercial onboarding critical.
 
-## **Review 8 — Fleet Management and Device Provisioning**
+## **Review 8 — Fleet Management and Software-Controlled Device Provisioning**
 
-**Principal question:** Can devices be reliably manufactured, provisioned, assigned, operated, updated and replaced through standardized workflows without Customer-specific firmware or improvised engineering procedures?
+**Principal question:** Can the CPO independently provision, assign, operate, update and manage device lifecycle through reliable software-controlled workflows without Customer-specific firmware or improvised VSC procedures?
 
 Review scope:
 
 * Device identity.  
-* Hardware and firmware configuration.  
+* Software-controlled device and firmware configuration.
 * SIM and cellular provisioning.  
 * Credential generation and installation.  
 * Firmware release selection.  
-* Initial flashing.  
 * Device registration and validation.  
 * Customer, service and location assignment.  
 * OTA eligibility and assignment.  
 * Device health.  
 * Replacement and retirement.  
 * Admin-controlled provisioning.  
+* Admin-controlled deployment tooling.
 * Safe recovery and retry behavior.
+
+Hardware architecture, manufacturing, physical assembly, field serviceability and physical deployment are outside this review under D-007. The CPO manages physical operations; engineering reviews the software interfaces and tools that enable the CPO to act independently.
 
 The target provisioning architecture shall establish:
 
@@ -442,11 +480,32 @@ The target provisioning architecture shall establish:
 * Safe retry and recovery.  
 * Protection against duplicate device identities and unintended assignments.
 
-Existing validated hardware, firmware and provisioning behavior shall not be redesigned without demonstrated justification.
+Existing validated firmware and software provisioning behavior shall not be redesigned without demonstrated justification. Hardware architecture and physical operations remain outside this review.
 
 **Status:** Open — critical operational independence objective.
 
-## **Review 9 — Backend Modularity and Data Architecture**
+## **Review 9 — Firmware Architecture and Reliability**
+
+**Principal question:** Does firmware use modular, single-owner architecture to provide reliable, reusable device communications, request processing, diagnostics and OTA behavior while preserving accepted power and identity boundaries?
+
+Review scope:
+
+* Module boundaries and authoritative ownership of firmware behavior and state.
+* Bounded cellular communications, HTTPS transport and request processing.
+* Power management, modem policy and interaction-awake behavior.
+* Device identity and credential handling in protected storage.
+* Request, completion, retry and failure-state processing.
+* Diagnostics, health reporting and failure visibility.
+* Common signed-image architecture and separation of device-specific identity.
+* OTA discovery, download, staging, activation, confirmation and reporting.
+* Build, artifact provenance and software-controlled deployment interfaces.
+* Reliability evidence, test coverage and disclosed field-validation limits.
+
+The current [`FIRMWARE_SPECIFICATION.md`](./FIRMWARE_SPECIFICATION.md) owns accepted firmware behavior and implementation detail. Preserve validated behavior and accepted power, communication, credential and OTA decisions unless relevant evidence demonstrates a material issue. This review does not cover hardware architecture, manufacturing, physical assembly, field serviceability or physical deployment.
+
+**Status:** Open — assess through the subsequent firmware modularity increment.
+
+## **Review 10 — Backend Modularity and Data Architecture**
 
 **Principal question:** Does the backend provide coherent, reusable services with explicit responsibilities, authoritative data ownership and controlled dependencies?
 
@@ -473,7 +532,7 @@ This positive finding shall be preserved while the broader backend review is com
 
 **Status:** Open.
 
-## **Review 10 — Infrastructure, Performance and Recovery**
+## **Review 11 — Infrastructure, Performance and Recovery**
 
 **Principal question:** Can the deployed platform support the intended commercial scale with predictable performance, cost, reliability and recovery behavior?
 
@@ -496,11 +555,13 @@ Known observation:
 
 The Daily BevCart worker has emitted listener warnings during otherwise successful invocations. This is an operational observation, not an established delivery defect.
 
-Scalability conclusions shall be supported by proportionate workload analysis and targeted testing where necessary.
+Scalability conclusions shall be supported by proportionate workload analysis and targeted testing where necessary. During this review, the Architect and VSC shall develop evidence-based workload, service-level and cost recommendations; CPO-defined technical parameters are not a prerequisite to begin the review.
+
+Recovery claims shall identify the systems and failure scenarios actually validated. The Architect and VSC shall develop evidence-based recovery objective recommendations as part of this review; existing scoped restore evidence shall not be represented as proof of unvalidated whole-application recovery.
 
 **Status:** Open.
 
-## **Review 11 — Integrated Commercial Qualification**
+## **Review 12 — Integrated Commercial Qualification**
 
 **Principal question:** Does the complete Fairway Refresh product demonstrably support multiple independently configured Customers and provide a credible path to more than 100 courses?
 
@@ -514,12 +575,12 @@ Qualification shall demonstrate:
 * Correct service, asset and device relationships.  
 * Explicit and isolated user access.  
 * Independent reporting and notifications.  
-* Safe development and R\&D separation.  
-* Preservation of existing commercial operations.  
+* Qualification of applicable Customer workflows using Placeholder Hills under D-006.
+* Preservation of CUST-0001 operational data, configuration, access, device assignments and service continuity.
 * Repeatable administrative workflows.  
-* Credible scalability under the intended operating model.
+* Credible scalability supported by Review 11.
 
-Qualification shall use appropriate isolated environments and synthetic data unless the CPO separately authorizes production activity.
+Use isolated development environments and automated tests where appropriate. Use Placeholder Hills in production for applicable end-to-end qualification, subject to task-specific authorization and established production safeguards. This production qualification complements engineering verification and is not blanket authority for mutations, deployment, flashing or destructive operations.
 
 **Status:** Open — final integrated acceptance.
 
@@ -535,14 +596,15 @@ The following register consolidates material findings and decisions from the Arc
 | F-004 | Monarch-specific Inventory UI fallback | 3 | Correct |
 | F-005 | Monarch-specific PWA description | 3 | Correct |
 | F-006 | Static Customer-specific design-review surface | 3 | Assess intended exposure |
-| F-007 | Proposed automated Customer identity transition | 1 | Closed — not required by CPO |
+| F-007 | Proposed automated Customer identity transition | 1 | Closed — not required by CPO; Placeholder Hills data is not a separate investigation objective under D-006 |
 | F-008 | Incomplete end-to-end Customer provisioning | 2 | Establish coverage and roadmap |
 | F-009 | Explicit feature activation and access grants | 2, 7 | Accepted intentional behavior |
-| F-010 | Deferred administrative workflows | 2, 8 | Incorporate into target-state roadmap |
+| F-010 | Deferred administrative workflows | 2, 8 | Incorporate into target-state roadmap; Customer exit and archiving are excluded under D-005 |
 | F-011 | Engineering-agent dependency for device provisioning | 8 | Establish durable Admin-controlled solution |
 | F-012 | Unfinished menu-less inventory development | 4 | Reconcile and evaluate |
-| F-013 | Reporting worker listener warnings | 10 | Monitor; investigate if material evidence warrants |
-| F-014 | Complete multi-Customer qualification not yet established | 11 | Required acceptance activity |
+| F-013 | Reporting worker listener warnings | 11 | Monitor; investigate if material evidence warrants |
+| F-014 | Complete multi-Customer qualification not yet established | 12 | Qualify applicable workflows on Placeholder Hills; preserve CUST-0001 operations |
+| F-015 | Firmware architecture and reliability not yet assessed | 9 | Review accepted firmware behavior and establish evidence-backed follow-up |
 
 Additional findings shall be recorded when supported by source-level or operational evidence.
 
@@ -566,7 +628,7 @@ The Architect may combine related work into coherent development increments wher
 
 | ID | Task | Completion condition | Done |
 | ----- | ----- | ----- | ----- |
-| A-01 | Establish and accept this Review Brief | CPO accepts governing objectives and initial roadmap | ☐ |
+| A-01 | Establish and accept this Review Brief | Architect and CPO accept Version 1.0 governing objectives and initial roadmap | ☒ |
 | A-02 | Establish current development baseline | New work proceeds from accepted main or a current derivative | ☐ |
 | A-03 | Reconcile preserved WIP | Legitimate unfinished work retained without restoring superseded architecture | ☐ |
 | A-04 | Reconcile relevant local documentation | No stale local record governs accepted product development | ☐ |
@@ -584,15 +646,15 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | B-01 | Establish complete released-capability inventory | Every released capability and its provisioning requirements accounted for | ☐ |
 | B-02 | Establish Customer configuration coverage | Required configuration, ownership, defaults and dependencies identified | ☐ |
 | B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☐ |
-| B-04 | Validate cross-Customer authorization | Relevant positive and negative access tests pass | ☐ |
-| B-05 | Establish repeatable Customer onboarding procedure | All required setup activities have a reliable execution path | ☐ |
+| B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☐ |
+| B-05 | Establish repeatable Customer onboarding procedure | Provisioning has a reliable path, safe retry or recovery from interruption, and a clear readiness state | ☐ |
 | B-06 | Resolve menu-independent inventory readiness | Applicable Customers can establish inventory operations without unintended menu dependencies | ☐ |
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
 | B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly | ☐ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
-| B-10 | Validate device provisioning and assignment for new Customers | Devices can be introduced using a repeatable, validated procedure | ☐ |
+| B-10 | Validate software-controlled device provisioning and assignment | Device identity, credentials, fleet association and deployment tooling have a repeatable, validated software path; physical operations remain CPO-managed | ☐ |
 | B-11 | Identify required immediate Admin improvements | Onboarding-critical administrative gaps corrected or explicitly accommodated | ☐ |
-| B-12 | Conduct second-Customer qualification | New synthetic Customer demonstrates complete applicable operational readiness | ☐ |
+| B-12 | Conduct Placeholder Hills Customer qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys are qualified on CUST-0002 production under task-specific authorization without adversely affecting CUST-0001 | ☐ |
 | B-13 | Establish commercial readiness recommendation | Architect identifies evidence, limitations and any remaining blockers | ☐ |
 | B-14 | Obtain CPO commercial readiness acceptance | CPO authorizes advancement to second commercial Customer | ☐ |
 
@@ -606,20 +668,21 @@ It shall not require completion of every long-term Admin enhancement before comm
 | ----- | ----- | ----- | ----- |
 | C-01 | Complete Admin provisioning coverage assessment | Every provisioning activity mapped to an existing or planned Admin capability | ☐ |
 | C-02 | Establish staged Admin development roadmap | All outstanding administrative capabilities have defined implementation increments | ☐ |
-| C-03 | Establish deterministic device provisioning architecture | Workflow, responsibilities, interfaces and validation established | ☐ |
-| C-04 | Implement Admin-controlled device provisioning | Approved provisioning workflow available through Admin, with necessary hardware tooling integration | ☐ |
+| C-03 | Establish deterministic software-controlled device provisioning architecture | Software workflow, responsibilities, interfaces and validation established within the D-007 hardware boundary | ☐ |
+| C-04 | Implement Admin-controlled device provisioning and deployment tooling | Approved software provisioning and deployment workflow is available through Admin; physical hardware operations remain CPO-managed | ☐ |
 | C-05 | Complete remaining Admin provisioning capabilities | Target-state coverage achieved or formally staged by CPO decision | ☐ |
 | C-06 | Resolve demonstrated frontend modularity defects | Shared functionality and Customer context correctly owned | ☐ |
 | C-07 | Resolve demonstrated backend modularity defects | Responsibilities and shared logic appropriately separated | ☐ |
 | C-08 | Resolve demonstrated competing Sources of Truth | Each consequential behavior and state has one authoritative owner | ☐ |
 | C-09 | Resolve material legacy compatibility risks | Obsolete paths removed or safely retained with justification | ☐ |
 | C-10 | Validate reporting and notification scalability | Processing and delivery behavior appropriate for intended scale | ☐ |
-| C-11 | Validate infrastructure scalability | Credible workload, resource, quota and cost assessment established | ☐ |
-| C-12 | Validate operational recovery | Recovery procedures preserve Customer isolation and accepted architecture | ☐ |
+| C-11 | Validate infrastructure scalability | Architect/VSC provide evidence-based workload, service-level, resource, quota and cost recommendations; any quantitative claims are supported by proportionate validation | ☐ |
+| C-12 | Validate operational recovery | Architect/VSC develop evidence-based recovery objective recommendations; evidence identifies validated systems and failure scenarios, and claims do not exceed demonstrated recovery behavior | ☐ |
 | C-13 | Complete integrated multi-Customer qualification | All governing acceptance principles sufficiently demonstrated | ☐ |
 | C-14 | Reconcile permanent canonical records | Accepted decisions and implementation evidence reside in their owner documents | ☐ |
 | C-15 | Reconcile remaining product backlog | All accepted deferred work explicitly accounted for | ☐ |
-| C-16 | Obtain final CPO acceptance | Program Increment accepted and Brief archived | ☐ |
+| C-16 | Review firmware architecture and reliability | Firmware modularity, communications, power management, identity, request processing, diagnostics and OTA are assessed against accepted behavior; any changes are evidence-led | ☐ |
+| C-17 | Obtain final CPO acceptance | Program Increment accepted and Brief archived | ☐ |
 
 Category C shall be progressively decomposed into coherent development increments as findings and dependencies become sufficiently understood.
 
@@ -678,7 +741,7 @@ Deployment, production mutation, flashing, commit and push remain subject to est
 
 ## **9.4 Review Area Status**
 
-Each review area shall maintain one of the following statuses:
+Review-area status summarizes progress in the authoritative roadmap and is not an independent completion record. Use one of the following summary statuses:
 
 | Status | Meaning |
 | ----- | ----- |
@@ -693,20 +756,22 @@ Each review area shall maintain one of the following statuses:
 
 A review area shall not be marked Done merely because its outstanding work has been added to the backlog.
 
-# **10\. Working Development Increment Register**
+# **10\. Initial Development Increment Sequence**
 
-The following register shall be maintained as the Program Increment progresses.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment; remaining increments start with INC-01.
 
-| Increment | Objective | Roadmap references | Status | Evidence / acceptance |
-| ----- | ----- | ----- | ----- | ----- |
-| INC-00 | Establish governing review framework | A-01 | Proposed | Awaiting CPO acceptance |
-| INC-01 | Establish safe development baseline | A-02–A-04 | Proposed | Pending |
-| INC-02 | Resolve confirmed shared-product quick wins | A-05–A-08 | Proposed | Pending |
-| INC-03 | Establish Customer transferability and provisioning coverage | B-01–B-02, C-01 | Proposed | Pending |
+| Increment | Objective | Priority | Roadmap references |
+| ----- | ----- | ----- | ----- |
+| INC-00 | Architectural Review Brief alignment and acceptance | Immediate | A-01 |
+| INC-01 | Development baseline and selective WIP reconciliation | A | A-02–A-04 |
+| INC-02 | Shared-product quick wins | A | A-05–A-08 |
+| INC-03 | Capability and provisioning coverage | B | B-01–B-02, C-01 |
+| INC-04 | Placeholder Hills Customer provisioning and isolation qualification | B | B-03–B-09, B-11–B-12 |
+| INC-05 | Device provisioning and deployment readiness | B | B-10, C-03–C-05 |
+| INC-06 | Second-Customer commercial readiness acceptance | B | B-13–B-14 |
+| Subsequent increments | Remaining architectural refinements, firmware modularity, Admin independence and infrastructure scalability | C | C-02, C-06–C-17 |
 
-Subsequent increments shall be defined from demonstrated gaps, dependencies and product priorities.
-
-The initial sequence may be refined by the Architect without reopening established CPO decisions.
+These are agile planning objectives, not rigid sprint commitments. Related work may be combined or decomposed according to actual dependencies and authorized scope. Do not reopen established CPO decisions when refining the sequence.
 
 # **11\. Capability Transferability and Provisioning Register**
 
@@ -732,7 +797,7 @@ For each capability, record:
 
 This register shall be the principal coverage mechanism for determining whether every applicable released capability travels with each new Customer.
 
-It shall reference canonical requirements rather than duplicate them.
+It is the single authoritative capability and provisioning coverage map and shall reference canonical requirements rather than duplicate them. Roadmap task completion is authoritative in Section 8; this register records capability coverage and transferability evidence, not a competing task-completion status.
 
 # **12\. Engineering Learnings and Decision Register**
 
@@ -748,7 +813,6 @@ Routine debugging details shall not be accumulated in this Brief.
 | L-004 | Feature availability differs from activation and entitlement | Preserve universal capability alongside explicit configuration and access |
 | L-005 | Customer identity creation differs from operational readiness | Assess complete provisioning coverage, not merely creation of records |
 | L-006 | Reliance on development agents for routine provisioning creates operational risk | Convert repeatable administrative workflows into durable product capabilities |
-| L-007 | Placeholder Hills data does not require commercial preservation | Avoid unnecessary automated identity migration or preservation architecture |
 
 New entries shall identify their evidence, architectural consequence and affected roadmap items where relevant.
 
@@ -762,11 +826,11 @@ Development can proceed without losing accepted product functionality, restoring
 
 The complete applicable released product can be reliably configured and operated for a second commercial Customer.
 
-Critical onboarding and isolation defects are resolved.
+Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys are qualified using Placeholder Hills under D-006. CUST-0001 operational data, configuration, access, device assignments and service continuity remain protected.
 
-Any remaining manual administrative procedures are reliable, documented and explicitly accepted.
+Critical onboarding and isolation defects are resolved, and any remaining manual procedures are reliable, documented and explicitly accepted.
 
-This milestone permits commercial advancement before all long-term operational independence enhancements are complete.
+This milestone supports, but does not itself perform or authorize, the CPO-managed transition to another commercial Customer. It permits commercial advancement before all long-term operational independence enhancements are complete.
 
 ## **Milestone M3 — Administrative Independence Roadmap Established**
 
@@ -778,7 +842,7 @@ No activity is omitted merely because it currently depends on an engineering pro
 
 ## **Milestone M4 — Architectural Scalability Acceptance**
 
-The six governing architectural principles are sufficiently demonstrated across the product.
+The six governing architectural principles and the firmware architecture/reliability review are sufficiently addressed across the product.
 
 Material architectural defects are resolved.
 
@@ -788,7 +852,7 @@ Remaining longer-term development commitments are explicitly accepted and assign
 
 ## **Milestone M5 — Target Administrative Independence Achieved**
 
-All routine provisioning and administrative activities can be performed through the approved Admin-controlled operating model, including standardized device provisioning.
+All routine software-controlled provisioning and administrative activities can be performed through the approved Admin-controlled operating model, including device provisioning and deployment tooling. Physical hardware responsibilities remain with the CPO under D-007.
 
 This milestone may extend into subsequent Program Increments if the CPO accepts staged implementation.
 
@@ -796,17 +860,17 @@ This milestone may extend into subsequent Program Increments if the CPO accepts 
 
 The Commercial Scalability Readiness Program Increment is complete when:
 
-1. Every architectural review area has been assessed against its principal question.  
-2. Every material finding has an explicit disposition.  
-3. All commercial onboarding blockers are resolved.  
-4. Every applicable released capability is demonstrably transferable to a new Customer without source changes.  
-5. Customer isolation and authorization are sufficiently validated.  
-6. Material competing Sources of Truth and unintended Customer-specific implementations are corrected.  
-7. Multi-Customer qualification is completed successfully.  
-8. The intended commercial scale has a credible, evidence-supported architectural foundation.  
-9. A complete Admin provisioning roadmap exists, with any staged development explicitly accepted by the CPO.  
-10. Permanent canonical records and the product backlog are current.  
-11. The CPO accepts the completed increment and any disclosed limitations.
+1. Every architectural review area has been assessed against its principal question.
+2. Every material finding has an explicit disposition.
+3. All commercial onboarding blockers are resolved.
+4. Every applicable released capability is demonstrably transferable to a Customer without source changes or unintended inheritance of another Customer’s data or access; interrupted provisioning can be safely retried or recovered and operational readiness is clear.
+5. Positive and negative authorization behavior is sufficiently validated, and qualification preserves CUST-0001 operational data, configuration, access, device assignments and service continuity.
+6. Material competing Sources of Truth and unintended Customer-specific implementations are corrected or explicitly dispositioned.
+7. Applicable Customer operational journeys are qualified using Placeholder Hills under D-006, alongside relevant isolated development and automated tests.
+8. Quantitative scalability conclusions are evidence-supported; workload and service recommendations are developed by the Architect and VSC during the relevant reviews.
+9. A complete Admin provisioning roadmap exists, including secure software-controlled device provisioning and deployment tooling; physical hardware operations remain CPO-managed.
+10. Recovery claims are limited to systems and failure scenarios actually validated.
+11. Permanent canonical records and the product backlog are current, and the CPO accepts the completed increment and any disclosed limitations.
 
 Deferred work shall not be represented as completed functionality.
 
@@ -814,128 +878,16 @@ Deferred work shall not be represented as completed functionality.
 
 The Architect shall maintain this Brief in coordination with VSC throughout the Program Increment.
 
-Following each accepted development increment, update only the relevant:
+The roadmap in Section 8 is the sole authoritative record of task completion. The capability and provisioning register in Section 11 is the sole authoritative coverage map. Review-area and milestone status summarize roadmap progress and shall not be maintained as separate completion records.
 
-* Review area status.  
-* Roadmap completion conditions and checkboxes.  
-* Findings dispositions.  
-* Development increment register.  
-* Material learnings and decisions.  
-* Outstanding dependencies.  
-* Acceptance milestone status.
+Retain the findings register for material evidence-backed gaps and the engineering learnings register for consequential new knowledge. Do not duplicate established CPO decisions, validation evidence, task status or capability coverage across registers.
 
-The roadmap may be reprioritized as evidence emerges.
+After each accepted increment, update the affected roadmap completion conditions, relevant capability evidence, material finding dispositions and genuinely new learnings. The Architect may reprioritize or adjust increment boundaries as evidence and engineering dependencies emerge.
 
 Established CPO decisions shall not be reopened without relevant new evidence or a changed product requirement.
 
-The Brief shall not accumulate redundant specifications, repeated validation instructions or unnecessary process requirements.
+The Brief shall not accumulate redundant specifications, repeated validation instructions or unnecessary process requirements. The former VSC pre-alignment appendix is preserved in Git history; its accepted recommendations are integrated into this single active working reference.
 
 The governing standard remains:
 
 **Build the right system. Build it well. Keep development moving. Verify the results.**
-
-## VSC Independent Review — Pre-Alignment
-
-### 1. Overall assessment
-
-**Assessment:** The Brief is a strong, substantially complete working baseline. Its Customer ownership model, shared product capabilities, explicit grants, Admin-provisioning direction, staged delivery, and separation of product configuration from customer data align with accepted engineering guidance. The proposed reviews cover the major product and operational boundaries; no material contradiction with the accepted architecture or confirmed CPO decisions was found.
-
-The Brief should proceed to Architect/CPO alignment without rewriting its initial requirements or decisions. Before the Program Increment is finalized, however, clarify the safe disposition of the existing CUST-0002 R&D data if that identity is repurposed, define measurable scale and recovery expectations, and make provisioning failure recovery and lifecycle handling explicit in the coverage and acceptance evidence. These are bounded clarifications, not a reason to reopen the decision against automated identity migration or to require a new provisioning wizard.
-
-### 2. Areas of agreement
-
-- **CPO decisions and authorization boundaries:** D-001 through D-004 are represented consistently. In particular, rejecting automated Customer-ID migration does not imply authorization to delete existing records; explicit feature and user access remains intentional; reporting defaults remain safe; and release or production actions retain their established approvals.
-- **Customer and Course ownership:** The Brief’s target of shared capabilities with Customer-owned operational records and explicit Course/Customer relationships matches the accepted model. A new Customer should receive the applicable product capabilities without receiving another Customer’s data, access grants, configuration, or operational history.
-- **Admin provisioning:** The goal is a repeatable, operator-controlled provisioning path, not necessarily a single wizard. Current APIs already support basic Customer and Course setup; the program should establish a safe, testable end-to-end workflow using the approved Admin surface and procedures rather than presume a new interface is required.
-- **Governance and evidence:** The requirement to use accepted `main`, preserve WIP separately, trace findings to owner documents, and avoid speculative remediation is consistent with the Fidelity Mandate and K-003, K-004, K-006, and K-008.
-- **Breadth of the review:** The reviews span front end, backend, data ownership, feature configuration, reporting, identity and access, devices, operations, recovery, and scale. The capability/provisioning coverage register is a useful mechanism for detecting omitted assets and workflows.
-
-### 3. Material disagreements or omissions
-
-#### Demonstrated findings
-
-1. **CUST-0002 reuse needs a data-and-access disposition, not automated migration.** The accepted policy says the CPO may repurpose CUST-0002 and that only the CPO authorizes identity changes. The current [`updateCustomer` implementation](../fairway_backend/cloudrun_receiver/lib/fleet/customers.js#L80) updates Customer metadata and linked-device display names; it does not clear or move Customer subcollections. User grants are managed separately in [`user_access.js`](../fairway_backend/cloudrun_receiver/lib/user_access.js). Consequently, changing the Customer name/identity alone would not demonstrate that the next commercial Customer is isolated from Placeholder Hills R&D records or access. The Brief correctly says its “no migration” decision is not standing deletion authority, but it does not make this transition risk an explicit precondition or acceptance check.
-
-   **Recommendation:** Keep D-001 unchanged. Before CUST-0002 is reused, require a CPO-authorized disposition for each affected R&D data/access family (for example, retain in an isolated archive, sanitize, or delete under explicit authority), then verify the resulting identity, grants, device associations, and data boundary. Do not silently interpret “no commercial value” as permission to delete.
-
-2. **“More than 100 courses” is an objective, not yet a testable workload envelope.** The Brief does not set expected Customer count, Courses per Customer, active devices, concurrent operators, transaction/report volume, peak load, latency/availability targets, or acceptable operating cost. Without those assumptions, architecture and performance qualification cannot establish what “scale” means.
-
-   **Recommendation:** Have the CPO define the business workload and service expectations; have the Architect and VSC translate those into a small, measurable qualification profile. This need not block functional qualification of a second Customer.
-
-3. **Recovery evidence has a defined limit.** The accepted [`RECOVERY_GUIDE.md`](./RECOVERY_GUIDE.md) records a scoped Firestore restoration but explicitly does not establish whole-application recovery time or point objectives. The Brief includes recovery in its coverage, but its final acceptance should not treat the scoped restore as proof of end-to-end recoverability.
-
-   **Recommendation:** Define business RTO/RPO and scope with the CPO, then map only the necessary verification across data, identity/access, configuration/secrets, backend, and frontend. Reuse existing scoped-restore evidence; do not repeat it absent a material change.
-
-#### Material omissions to make explicit
-
-- **Partial provisioning and retry:** A sequence of individually successful Admin operations can fail partway through. Add evidence that retries are safe/idempotent, that incomplete setup is visible and recoverable, and that no partially provisioned Customer is presented as ready. This is a workflow acceptance concern, not a presumption that setup must be transactional or automated.
-- **Customer lifecycle:** Add a bounded review of onboarding prerequisites, suspension/offboarding, data retention/export/deletion authority, and access revocation. These concerns affect transferability and Customer isolation; they do not authorize a general archival feature or changes to existing retention decisions.
-- **Production preservation:** Require the synthetic-Customer qualification to affirm that the existing commercial Customer’s configuration and operational records remain unchanged. Keep this isolated/test-based and do not use production mutation as the test mechanism.
-- **Device boundary:** Preserve the distinct security and hardware workflow for identities, credentials, registry/fleet state, and physical commissioning. The Admin provisioning objective must not imply that secrets or hardware-only operations belong in the general Customer UI.
-
-These are additions to coverage and testability, not findings that the existing product has failed those requirements. The relevant evidence must determine whether implementation changes are actually needed.
-
-### 4. Critical uncertainties and decision owners
-
-| Uncertainty | Decision owner | Why it matters |
-|---|---|---|
-| What happens to each CUST-0002 R&D record, grant, and device association before that ID is repurposed? | CPO | A metadata update alone does not establish a clean commercial identity; deletion or reassignment needs specific authority. |
-| What workload and service levels define readiness for more than 100 Courses, including customer/course/device counts, peak concurrency, latency, availability, and cost? | CPO sets business expectations; Architect/VSC define the technical profile | Determines which capacity risks require evidence now and which can be staged. |
-| What are the Customer data retention, export, and deletion rules at suspension or exit? | CPO | Determines lifecycle requirements and prevents accidental transfer or destruction of data. |
-| Which steps must be Admin-controlled, and which may remain in approved secure provisioning tools or documented operations? | CPO sets the operating model; Architect/VSC resolve the implementation boundary | Avoids both an incomplete operator workflow and inappropriate exposure of credentials or hardware operations. |
-| What business RTO/RPO and recovery scope are required for commercial operation? | CPO sets objectives; Architect/VSC map and verify technical recovery | Existing scoped data-restore evidence is not an end-to-end recovery guarantee. |
-| Which capabilities are mandatory for every Customer versus applicable only to selected Courses or services? | Architect/VSC map the existing product contract; CPO decides any product-policy exception | Makes the capability matrix complete without creating unnecessary per-Customer code forks. |
-
-No new CPO decision is indicated for explicit access grants, safe reporting defaults, or rejection of automated Customer identity migration; those accepted decisions should remain closed absent new evidence.
-
-### 5. Recommended roadmap and sequencing adjustments
-
-| Brief item(s) | Recommendation and reason | Engineering consequence |
-|---|---|---|
-| A-03/A-04 | Reconcile against current accepted `main` and document only relevant differences. Preserve the WIP branch and unrelated local documentation; do not make a wholesale merge or repository cleanup part of this PI. | Keeps the accepted baseline reproducible and limits scope to demonstrable gaps. |
-| A-05–A-08 | Treat related front-end context-neutralization quick wins as one coherent increment where they share the same ownership/context boundary. | Avoids four small assignments while retaining a focused review and regression check. |
-| B-01/B-02/B-05/C-01 | Use the capability/provisioning coverage register as the single coverage map, and consolidate inventory plus the existing supported provisioning path before implementation. | Prevents competing feature lists and grounds later work in verified capabilities. |
-| B-03/B-04/B-06–B-09/B-11 | Make the primary commercial-readiness increment a synthetic-Customer end-to-end onboarding and isolation qualification, after coverage and prerequisites are agreed. Include relevant configuration, explicit grants, reports, and operational workflows; test both permitted and denied access. | Tests transferability as a complete customer journey rather than as disconnected feature checkboxes. Keep implementation changes limited to evidenced gaps. |
-| B-10/C-03/C-04 | Keep device identity, credential, fleet, and physical commissioning work as a distinct security/hardware-boundary increment. Confirm a validated interim procedure where the Admin path is not yet implemented. | Allows software onboarding to progress without conflating physical device operations or exposing secrets. |
-| B-12/C-13 | Separate second-Customer functional qualification from the later quantitative scale qualification. | Functional readiness can be accepted without waiting for a >100-Course load exercise; scale claims remain evidence-based against the agreed envelope. |
-| C-06–C-12 | Sequence remaining refinements by dependency and demonstrated commercial impact; do not promote every architectural improvement to an onboarding blocker. | Preserves a staged path while protecting isolation, correctness, and safe operations. |
-
-Add the CUST-0002 disposition as a prerequisite where the actual onboarding plan reuses that ID. Do not treat it as a product-code task or expand it into historical attribution work.
-
-### 6. Recommended acceptance-criteria changes
-
-Keep the existing Definition of Done and add or make explicit the following evidence where applicable:
-
-1. **Clean tenant setup:** A synthetic Customer can be provisioned through the approved Admin/operator path without a source-code change, direct database editing, or accidental inheritance of another Customer’s data, grants, settings, or history. Customer-specific feature applicability is explicit.
-2. **Safe recovery from partial setup:** A failed or repeated provisioning step is detectable and safely retryable; the operator can determine whether the Customer is ready; cleanup/recovery steps preserve legitimate existing records.
-3. **Isolation and preservation:** Positive and negative access tests cover relevant API, data, and UI boundaries, and verify that the existing commercial Customer remains unchanged. Use isolated synthetic data, not production mutations.
-4. **Lifecycle and authorization:** The workflow records who can perform provisioning and lifecycle actions; access is revoked according to the CPO-approved lifecycle policy; destructive or identity-changing actions require specific authorization.
-5. **Device operations:** The approved device procedure verifies identity, registry/fleet association, credential handling, and commissioning boundaries without exposing secrets in general Admin workflows. Physical verification is only required when the relevant hardware acceptance is authorized.
-6. **Scale:** Quantitative qualification uses the CPO-approved workload, service-level, and cost assumptions. Do not claim a scale threshold that has not been measured.
-7. **Recovery:** Recovery verification states its scope and meets CPO-approved RTO/RPO; the existing scoped Firestore result remains valid evidence for that scope only.
-
-Reuse accepted evidence for unchanged behavior and require new tests only for changed behavior or an unverified acceptance claim. Do not require a full regression suite, production write, device operation, or load test unless the affected risk and authorization justify it.
-
-### 7. Proposed simplifications to the Brief
-
-- Keep the capability/provisioning register as the authoritative coverage map. Link findings and roadmap items to it rather than restating the same capability inventory in multiple places.
-- Maintain one authoritative status for each work item in the roadmap/increment record. Treat review-area and milestone status as summaries derived from that status, not separately edited copies.
-- Keep the findings register for material, evidence-backed gaps and their disposition. Avoid copying the same decision into findings, learnings, and the decision register; retain only genuinely new decisions or lessons.
-- Use one coherent increment record for scope, dependencies, evidence, and acceptance rather than introducing a separate task or status entry for every small checklist item.
-- Keep the Brief temporary as stated, and return permanent requirements to their owner documents only after Architect/CPO alignment and acceptance.
-
-These changes reduce maintenance cost without removing traceability or the review baseline.
-
-### 8. Recommended first coherent development increment
-
-After the Architect and CPO align the Brief and accept the PI, first complete a bounded baseline/coverage increment: confirm current `main`, triage—not merge wholesale—the preserved WIP work, resolve only the relevant source-of-truth differences, and establish the capability/provisioning map with the CUST-0002 disposition recorded as a CPO-owned prerequisite.
-
-The first substantive commercial-readiness increment should then be **Synthetic Customer Provisioning and Isolation**: execute one complete, repeatable Customer-to-Course setup through the approved operator path; verify applicable shared capabilities and explicit grants; prove data/access isolation and safe retry/recovery; and show preservation of existing commercial operations. Fold the related A-05–A-08 changes into this or a single preceding UI-context increment only where dependencies permit. Keep physical-device provisioning separately bounded, with a verified interim procedure for any required second-Customer qualification.
-
-This sequence validates the central product promise before investing in a broader provisioning UI or scale optimization. It does not prescribe a wizard, automate identity migration, or begin implementation before PI acceptance.
-
-### 9. Evidence references and review limitations
-
-**Evidence consulted:** Accepted `main` baseline `3317a0f720efb13d504ea0e11ef920214b959267`; the Brief’s original decisions, reviews, registers, roadmap, and Definition of Done; [`ENGINEERING_GUIDE.md`](./ENGINEERING_GUIDE.md); [`Continuous_improvement_Kaizen_1.0.md`](./Continuous_improvement_Kaizen_1.0.md); [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md); [`UX_SPECIFICATION.md`](./UX_SPECIFICATION.md); [`DEVICE_PROVISIONING_GUIDE.md`](./DEVICE_PROVISIONING_GUIDE.md); [`RECOVERY_GUIDE.md`](./RECOVERY_GUIDE.md); [`feature_backlog.md`](./feature_backlog.md); and the accepted Customer, Course, access, menu, and branding implementation, including [`customers.js`](../fairway_backend/cloudrun_receiver/lib/fleet/customers.js), [`courses.js`](../fairway_backend/cloudrun_receiver/lib/fleet/courses.js), [`user_access.js`](../fairway_backend/cloudrun_receiver/lib/user_access.js), and [`customer_menus.js`](../fairway_backend/cloudrun_receiver/lib/customer_menus.js).
-
-This review reuses the previously completed independent product audit and its validated findings; it is not a second exhaustive source audit. No production data was queried, no production or device operation was performed, and no builds or tests were rerun. No performance measurements were made. Current CUST-0002 data/access disposition, quantitative scale capacity, and whole-application recovery objectives remain unresolved as described above. The Architect and CPO should reconcile the recommendations with the original Brief before treating them as agreed requirements.
