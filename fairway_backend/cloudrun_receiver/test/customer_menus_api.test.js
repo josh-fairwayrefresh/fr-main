@@ -52,6 +52,16 @@ test('new Customer and Cart Course setup provision empty dashboards and canonica
   assert.equal(result.menus[0].type, 'restaurant');
   assert.equal(result.menus[0].public_url.endsWith(`/${customerId.toLowerCase()}_restaurant_menu`), true);
 
+  const emptyProvisioning = await request(
+    'POST', `/api/v1/admin/customers/${customerId}/provision-menus`, {}
+  );
+  assert.equal(emptyProvisioning.statusCode, 200);
+  assert.equal(emptyProvisioning.body.status, 'awaiting_cart_asset');
+  assert.deepEqual(emptyProvisioning.body.readiness, {
+    restaurant_menu: true, cart_inventory: false, cart_menus: false,
+  });
+  assert.deepEqual(emptyProvisioning.body.missing, ['cart_inventory_asset']);
+
   const createdCourse = await request('POST', `/api/v1/admin/customers/${customerId}/courses`, {
     course_name: 'New Cart Course',
     timezone: 'America/Los_Angeles',

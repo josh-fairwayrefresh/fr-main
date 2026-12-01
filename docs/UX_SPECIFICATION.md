@@ -1246,6 +1246,11 @@ production evidence.
   missing defaults and does not change existing inventory, menu identity,
   aliases or access grants. Customer users still require explicit Admin-managed
   menu or service grants.
+- Empty and partially configured Customer states are valid. The CPO owns
+  Customer-specific content population and decides when to commence operations.
+  Technical provisioning status reports only the existence or integrity of
+  provisioned resources; it is not a commercial-readiness assessment or
+  onboarding/activation gate.
 - Monarch Bay's current cart URL remains its permanent registered URL. New
   menus reuse the existing public route pattern. Printed QR destinations and
   aliases must survive migration and name changes. Monarch's original URL is
