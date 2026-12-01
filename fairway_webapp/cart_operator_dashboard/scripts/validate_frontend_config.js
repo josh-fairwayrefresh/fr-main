@@ -10,6 +10,14 @@ const PRODUCTION_PROJECT_ID = 'savvy-kit-496703-r5';
 const PRODUCTION_PROJECT_NUMBER = '936892386735';
 const SANDBOX_PROJECT_PREFIX = 'fairway-refresh-sandbox-';
 
+async function validate() {
+if (process.env.VITE_FAIRWAY_LOCAL_EMULATORS === 'true') {
+  const { localEmulatorConfiguration } = await import('../src/lib/localEmulators.mjs');
+  localEmulatorConfiguration(process.env, process.env.npm_lifecycle_event === 'dev:sandbox');
+  console.log('Validated development-only local CPO emulator configuration');
+  return;
+}
+
 for (const name of REQUIRED) {
   if (typeof process.env[name] !== 'string' || process.env[name].trim().length === 0) {
     throw new Error(`Missing required frontend configuration: ${name}`);
@@ -46,3 +54,6 @@ if (adminApiUrl.protocol !== 'https:' || !adminApiUrl.hostname.startsWith(adminP
 }
 
 console.log(`Validated ${environment} frontend configuration for ${projectId}`);
+}
+
+validate().catch(error => { console.error(error.message); process.exitCode = 1; });

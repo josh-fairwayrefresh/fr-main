@@ -1,6 +1,8 @@
 const SANDBOX_PROJECT_PREFIX = 'fairway-refresh-sandbox-';
 const PRODUCTION_PROJECT_ID = 'savvy-kit-496703-r5';
 import { isExpectedCloudRunUrl } from './cloudRunService.mjs';
+import { localEmulatorConfiguration } from './localEmulators.mjs';
+const localEmulators = localEmulatorConfiguration(import.meta.env, import.meta.env.DEV);
 
 function required(name) {
   const values = {
@@ -49,11 +51,11 @@ if (!firebaseConfig.authDomain.includes(firebaseConfig.projectId)) {
 if (!firebaseConfig.storageBucket.includes(firebaseConfig.projectId)) {
   throw new Error('Firebase storage bucket does not match the configured sandbox project');
 }
-if (!isExpectedCloudRunUrl(apiBaseUrl, fairwayEnvironment, 'receiver')) {
+if (!localEmulators && !isExpectedCloudRunUrl(apiBaseUrl, fairwayEnvironment, 'receiver')) {
   throw new Error('API URL does not match the configured Fairway environment');
 }
-if (!isExpectedCloudRunUrl(adminApiBaseUrl, fairwayEnvironment, 'admin')) {
+if (!localEmulators && !isExpectedCloudRunUrl(adminApiBaseUrl, fairwayEnvironment, 'admin')) {
   throw new Error('Admin API URL does not match the configured Fairway environment');
 }
 
-export { adminApiBaseUrl, apiBaseUrl, fairwayEnvironment, firebaseConfig };
+export { adminApiBaseUrl, apiBaseUrl, fairwayEnvironment, firebaseConfig, localEmulators };
