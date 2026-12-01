@@ -8,6 +8,14 @@ them by assumption.
 
 ## Current State
 
+The CPO's standing production Customer policy is recorded in the
+[Deployment Guide](DEPLOYMENT_GUIDE.md#cpo-standing-customer-policy): CUST-0001
+is the sole commercial Customer, CUST-0002 is the authorized R&D Customer, and
+no other Customer IDs are authorized. Customer IDs and Course IDs are
+independent; CUST-0001 may contain multiple legitimate Courses. Only the CPO
+may change Customer identities or assignments. Preserve all existing Courses,
+requests and device assignments unless the CPO explicitly authorizes otherwise.
+
 Production Firestore now has native daily backups with 30-day retention and
 seven-day PITR enabled (2026-11-16). The
 [Recovery Guide](RECOVERY_GUIDE.md#firestore-database-and-historical-records)
@@ -22,7 +30,11 @@ relationships and password material; all 11 accepted OTA packages recovered from
 independent storage with exact hashes/signatures. The guide distinguishes these
 results from untested login/failover and full application reconstruction.
 This verified recovery point satisfied the recovery gate for the Customer
-ownership cutover completed on 2026-11-16.
+ownership cutover completed on 2026-11-16. Customer-owned operational storage
+and schema-3 authorization cutover completed for CUST-0001 and CUST-0002 on
+that date. Do not repeat the cutover; the
+[Deployment Guide](DEPLOYMENT_GUIDE.md#customer-ownership-cutover-completion-and-course-inventory-status)
+owns the completion evidence and current reconciliation state.
 
 The CPO/Architect approved the
 [Customer-only asset ownership decision](ENGINEERING_GUIDE.md#customer-ownership-decision-2026-11-15).
@@ -41,6 +53,17 @@ Customer header with inherited Customer logo and name fallback) was released
 to production on 2026-11-16 with the Monarch Bay logo published to CUST-0001;
 see its
 [release record](DEPLOYMENT_GUIDE.md#customer-menu-branding-template--production-release-2026-11-16).
+
+The Architect's review of published menu increment `5d7692f` identified
+remaining Course-owned operational storage. The subsequent Customer
+operational ownership correction moved cart inventory under Customer assets
+and service state/history under Customer services, retaining cart algorithms
+and presentation. The
+[cutover owner](DEPLOYMENT_GUIDE.md#customer-operational-ownership-correction)
+records the maintenance fence, verified recursive migration, forward recovery
+and completed production cutover. Do not repeat the cutover. Source
+publication, deployment and Git actions remain subject to their separate
+authorization boundaries.
 
 The OTA capability-gate removal is committed and deployed. FRB-0001 through
 FRB-0006 are selectable OTA targets; release approval, authentication,
