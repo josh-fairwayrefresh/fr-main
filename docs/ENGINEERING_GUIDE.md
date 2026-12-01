@@ -129,8 +129,10 @@ defines the approved product behavior. Implementation and local verification
 do not establish deployment or authorize production migration, account writes,
 restaurant import, commits or pushes. The
 [deployment owner](DEPLOYMENT_GUIDE.md#production-change-safety) retains the
-verified-backup and production-change gates. Existing production behavior
-remains in force until a separately authorized, verified cutover.
+verified-backup and production-change gates. The Customer-owned operational
+cutover completed on 2026-11-16; its completion and current Customer policy
+are recorded in the Deployment Guide. Do not repeat that cutover or reopen the
+ownership decision without a new CPO authorization.
 
 - Firmware, backend, web applications, build configuration, and canonical documents are in the `nfed` repository. The official Nordic SDK and matching toolchain are installed separately; build and deployment procedures are owned by `docs/DEPLOYMENT_GUIDE.md`.
 - Device provisioning, registry lifecycle, and authentication requirements are owned by `docs/DEVICE_PROVISIONING_GUIDE.md`.

@@ -2,13 +2,64 @@
 
 ## Current Deployment and OTA Readiness
 
-The Customer-assets/menu-register increment is authorized for local
-implementation only. Its
+The Customer-owned operational architecture and schema-3 authorization
+cutover completed for CUST-0001 and CUST-0002 on 2026-11-16. The cutover is
+not pending and must not be repeated. The
 [ownership decision](ENGINEERING_GUIDE.md#customer-ownership-decision-2026-11-15)
-supersedes the previous Course-owned architecture; it has not changed this
-production snapshot. Use the
-[Customer asset cutover boundary](#customer-assets-and-menu-register-cutover)
-before proposing any data migration or release.
+supersedes the previous Course-owned architecture. This Guide preserves the
+dated preparation procedure and records the current production state below.
+
+### CPO standing Customer policy
+
+This policy is authoritative until explicitly changed by the CPO. Future
+engineering work must not reopen it or infer authority from a Customer's
+presence in production.
+
+- **CUST-0001 — Monarch Bay Golf Club** is the only commercial Customer.
+  Legitimate live production data is inviolable during development, testing,
+  migration and cleanup.
+- **CUST-0002 — Placeholder Hills** is the authorized R&D Customer supporting
+  the CPO's workbench devices. Preserve its configuration and R&D functionality.
+- No other Customer IDs are authorized. When the CPO acquires the next
+  commercial Customer, he will repurpose CUST-0002 and move Placeholder Hills
+  to CUST-0003. Only the CPO authorizes changes to Customer identities and
+  assignments; the sequence continues at the CPO's discretion.
+- Customer IDs and Course IDs are independent identifiers. CUST-0001 may own
+  multiple legitimate Courses; a Course ID's number or association with a
+  Customer does not determine Customer identity or authorize deletion.
+- Preserve all existing Course configurations, requests and device
+  assignments unless the CPO explicitly authorizes a specific change. The
+  prior COURSE-0004 deletion instruction was withdrawn by the CPO; COURSE-0004,
+  its associated requests and FRB-0002's current assignment must be preserved.
+
+### Customer ownership cutover completion and Course inventory status
+
+The Customer-owned operational cutover completed on 2026-11-16. Production
+Firestore readback on 2026-11-30 confirmed exactly CUST-0001 and CUST-0002,
+with `operational_storage.state=customer`, `phase=complete` and
+`authorization_schema_version=3` for both. The active Admin, receiver and
+Daily BevCart worker revisions were `fairway-admin-00050-wr5`,
+`fairway-button-receiver-bay-menu-1117` and
+`fairway-daily-reports-00006-ngm`. Do not repeat the cutover.
+
+The CPO withdrew the previous COURSE-0004 deletion instruction. Production
+readback confirmed CUST-0001 Courses COURSE-0001, COURSE-0003 and COURSE-0004;
+CUST-0002 has COURSE-0002. Preserve all of these Course, service and asset
+configurations. Two production requests reference COURSE-0004, one cancelled
+and one new; preserve both. FRB-0002's current device assignment is
+COURSE-0001; preserve it. No Course, request, device, access, service, asset,
+or report record was changed or deleted. The COURSE allocator's next value is
+5 and was not changed.
+
+The 2026-11-29 normal scheduled fallback produced sent records for
+CUST-0001/COURSE-0001 and COURSE-0004. The COURSE-0004 record points to an
+asset with no inventory-product collection, while COURSE-0001 has the
+Customer-owned inventory; this identifies the empty report as COURSE-0004.
+Retain both report records, their delivery-day markers and schedule state as
+audit/deduplication history. The 2026-11-27 and 2026-11-28 sent records are
+explicitly marked `controlled_validation`; they are not normal scheduled
+deliveries. A sent record establishes dispatch, not that a recipient observed
+the email.
 
 This snapshot records the 2026-11-15 capability-gate removal deployment and
 latest CPO fleet handoff, with earlier release evidence retained separately.
@@ -1766,15 +1817,19 @@ successfully at `2026-11-16T18:29:14.791620Z` (14m 6s); 4,485 scoped records
 matched across 26 collection paths, with no mismatches.
 No backup or database was deleted. This scope did not resume Customer migration,
 source promotion, deployment, IAM or physical-device work. The production
-recovery evidence is ready for Architect/CPO review; this is not approval for
-production data reconnection or the paused Customer ownership cutover.
+recovery evidence was ready for Architect/CPO review at that time; it did not
+authorize production data reconnection or the then-paused Customer ownership
+cutover. The Customer ownership cutover subsequently completed on 2026-11-16;
+see the current completion record below.
 
 ## Customer Assets and Menu Register Cutover
 
-**CPO/Architect-approved coherent increment, 2026-11-15.** Implementation and
-local tests/builds are authorized. No production migration, user-access
-mutation, restaurant import, deployment, commit, push or device operation is
-authorized by that approval. The
+**Historical preparation and pre-cutover procedure.** The CPO/Architect
+approved the coherent increment on 2026-11-15; the Customer-owned operational
+cutover completed on 2026-11-16. The completion record above is authoritative;
+this section retains the approved architecture and preparation evidence. Do
+not repeat the migration or infer authorization for unrelated deployment or
+Git actions. The
 [UX owner](UX_SPECIFICATION.md#customer-menu-register-and-restaurant-menu)
 defines product requirements; the
 [Engineering Guide](ENGINEERING_GUIDE.md#customer-ownership-decision-2026-11-15)
@@ -1813,7 +1868,9 @@ ordered categories and all source notes. The local approved import package
 is content evidence, not production publication or data-write authorization.
 No guessed products or demonstration entries may become restaurant content.
 
-Before a separately authorized production cutover:
+The following checklist records the pre-cutover safety sequence. It is
+historical completion criteria, not a pending cutover or additional
+authorization:
 
 1. Verify the production backup/recovery capability, current recovery point
    and restore procedure under Production Change Safety. Retaining source
@@ -1846,16 +1903,19 @@ Before a separately authorized production cutover:
    against the approved transcription. Keep physical sign use and CPO
    operational acceptance distinct from local tests or generated QR images.
 
-Stop if any operation requires unapproved production writes or cannot preserve
-data and authorization. Do not deploy a partial ownership migration as a
-workaround. The current deployed schema/behavior remains authoritative for
-production until an explicitly authorized and verified cutover.
+Stop any future data operation that would violate the CPO policy above or
+cannot preserve data and authorization. Do not deploy a partial ownership
+migration as a workaround. Customer-owned storage and schema-3 authorization
+are the current production authority; no cutover remains pending.
 
 ### Customer operational ownership correction
 
-**Validated correction after Architect review of `5d7692f`; authorized for
-feature-branch source-review publication, not deployment.** The Customer menu/restaurant increment remains intact. The
-correction changes operational ownership, not cart algorithms or presentation.
+**Validated correction after Architect review of `5d7692f`; Customer-owned
+operational cutover completed on 2026-11-16.** The Customer menu/restaurant
+increment remains intact. The correction changes operational ownership, not
+cart algorithms or presentation. The completion record above owns current
+production state; this section is retained as implementation and execution
+history.
 
 Authoritative source model:
 
@@ -1951,11 +2011,11 @@ and no production auto-run:
    owns disaster-data recovery; this sequence owns the migration mechanism
    and coordinated deployment, not a second restore procedure.
 
-Remaining production prerequisites are explicit authorization, reviewed exact
-source/build identities, verified backup/recovery evidence, reviewed migration
-fingerprint/access changes, drained writers, index readiness, coordinated
-data/rules/client cutover and operational acceptance. None was executed or
-claimed by the local correction.
+The production cutover completed on 2026-11-16; the live ownership markers and
+serving revisions were verified on 2026-11-30. These preparation steps are
+historical and must not be replayed. No Course-specific deletion is currently
+authorized; preserve all Courses, requests, current device assignments and
+shared Customer data under the CPO policy above.
 
 #### Local correction verification
 
