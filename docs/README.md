@@ -89,9 +89,18 @@ Daily BevCart Reports are production-active for CUST-0001 as of 2026-11-30.
 The approved source is integrated through PR #44; Stage 2's controlled
 validation support is included in `main` at `082b5b011c935801ee02f549a6e0f144d386426f`.
 The private worker, Workspace sender, Monitoring alert, live report delivery
-and Scheduler activation are verified. CUST-0002 remains disabled. See the
+and Scheduler activation are verified. Daily reporting remains disabled for
+CUST-0002. See the
 [production activation record](DEPLOYMENT_GUIDE.md#stage-2-production-activation--2026-11-30)
 and [product contract](UX_SPECIFICATION.md#daily-bevcart-reports).
+
+INC-01, including automatic inventory/menu provisioning and CUST-0002
+production qualification, was accepted by the CPO on 2026-12-01. Existing
+Placeholder Hills cart inventory was preserved; both management dashboards,
+canonical public menus and Cart-to-Restaurant navigation were verified.
+INC-02 is next. See the
+[accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done)
+and [production qualification evidence](DEPLOYMENT_GUIDE.md#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01).
 
 ## Historical Release Summaries
 
