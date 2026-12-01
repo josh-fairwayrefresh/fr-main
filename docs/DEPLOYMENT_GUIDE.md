@@ -212,6 +212,26 @@ Least privilege:
    requests or sales. Inspect every `sending`/`uncertain` job before resuming:
    code rollback cannot unsend an email or authorize a duplicate.
 
+## INC-01 inventory/menu provisioning — production qualification and CPO acceptance (2026-12-01)
+
+**State:** completed and accepted by the CPO on 2026-12-01. The reviewed source
+commit `524c4d88669d8cb649efb998eb80e1d75fc59c5b` has the same tree
+(`15c0b3f50d95dde3122d23045459ca97575093af`) as accepted `main` at
+`f4c74de611357d8dd4cb4e46969c0dd3fb11e927`. The implementation and relevant
+release test evidence were accepted before production qualification.
+
+| Area | Production state and evidence | Preservation / recovery |
+|---|---|---|
+| Admin | Revision `fairway-admin-inc01-menu`, image `sha256:c78c13d72d5d2d629bf8e525550aa5ae915d17dec08f16d96091853395db913b`, Ready at 100%. Existing Admin tags and runtime identity/configuration were retained. | Previous serving revision `fairway-admin-00050-wr5`, image `sha256:a2eb3586d85aa6e43e688df0da3a0dd9251bc1ca1636763ebfae186f7f17db67`; retained rollback tag `fairway-admin-report-projection-1118` was preserved. |
+| Hosting | Version `222c914e2f7b04a0`, release `1796163776447000`. The exact 130-file candidate was verified on both production origins, including application hashes, SPA routes and cache policies; the 268-check verification passed. Firebase-managed initialization URLs remained available and their version entries were unchanged. | Immediate prior version `0a95e360cd3d7fe9`, release `1796001152147000`, remains the recovery target; documented rollback version `14342fd7ffbc062d` remains finalized. |
+| Receiver | `fairway-button-receiver-bay-menu-1117` remained at 100%; it was not redeployed. | Receiver traffic and tags were unchanged. |
+| Release validation | Backend suite: 160/160 passed across 30 files. Frontend suite: 111/111 passed. The production build and accepted-asset checks passed for the exact candidate. | No source, test or build changes were made during production qualification. |
+| CUST-0002 reconciliation | After separate CPO authorization, one Admin “Provision missing defaults” action created the missing active `cart_menu` and `restaurant_menu` registrations with their public-slug/QR records. The canonical URLs are `/cartmenus/cust-0002_cart_menu` and `/cartmenus/cust-0002_restaurant_menu`. | The action read existing services/assets and created missing menu defaults only. No inventory, Course, service/asset, access, request or device record was changed. |
+| Management dashboards | Placeholder Hills Cart Inventory Dashboard showed the same three existing products and state counts as the baseline: two On Cart, one Sold Out, none In Inventory. Restaurant Menu Inventory Dashboard loaded in its valid empty state. | No inventory controls or product/configuration records were changed. |
+| Public menus and relationships | The Cart Menu showed the two On Cart items (Beer and Shots); the Sold Out item was absent. Its Restaurant Menu link navigated to the CUST-0002 Restaurant Menu, which correctly rendered empty. | No test inventory was added and no stock transition was induced. |
+| CUST-0001 | Existing active Cart and Restaurant menu registrations remained present. | No CUST-0001 data, configuration, access, operations or device assignments were changed. |
+| CPO acceptance | The CPO accepted the CUST-0002 production qualification on 2026-12-01. | INC-01 and B-06 are complete; INC-02 is next. |
+
 ## Current Deployment and OTA Readiness
 
 The Customer-owned operational architecture and schema-3 authorization
@@ -289,8 +309,9 @@ explicitly marked `controlled_validation`; they are not normal scheduled
 deliveries. A sent record establishes dispatch, not that a recipient observed
 the email.
 
-This snapshot records the 2026-11-16 Customer-ownership promotion and the
-latest CPO fleet handoff, with earlier release evidence retained separately.
+This snapshot records the 2026-12-01 Admin/Hosting release and CUST-0002 menu
+qualification, the 2026-11-16 Customer-ownership promotion and the latest CPO
+fleet handoff, with earlier release evidence retained separately.
 “Last verified” means the date of the evidence,
 not continuous production monitoring. Confirm actual
 serving state and obtain release-specific authorization before production
@@ -314,8 +335,9 @@ owns the latest CPO-reported fleet runtime validation limits.
 | Area | Latest recorded state | Last verified / evidence limit |
 |---|---|---|
 | Current fleet firmware / runtime | CPO reports OTA 0.1 installed on field units FRB-0001, FRB-0002, FRB-0003, FRB-0004 and FRB-0006; FRB-0005 alone runs OTA 1.0 (`1.0.0+4`) on the CPO's workbench | Latest CPO report 2026-11-15. FRB-0001 and FRB-0006 lack demonstrated 900-second commissioning check-ins; runtime is unvalidated, not demonstrated failed. FRB-0004 retains prior OTA error `-140`. Earlier authenticated confirmations remain dated evidence. |
-| Production Hosting | Production site `savvy-kit-496703-r5`; live version `a2c3d800ffd65cde`, release `1794774526953000` | Released `2026-11-15T20:28:46.953Z`. All 127 application files verified byte-for-byte on both origins; all 107 accepted Driving Range assets and both Firebase-generated initialization resources are unchanged. Rollback version `d22f383b5ebc0755`. See the [release record](#ota-capability-gate-retirement-production-release-2026-11-15). |
-| Production Admin / receiver | Admin `fairway-admin-nogate-1115-1222`; receiver `fairway-button-receiver-nogate-1115-1222`, both Ready, 100% | OTA capability-gate retirement deployed 2026-11-15 from reviewed `5214515` base plus authorized local OTA edits. Runtime identities/configuration unchanged. Immediate rollback revisions are `fairway-admin-fleetota-5214515` and `fairway-button-receiver-fleetota-5214515`. The unrelated staged receiver `fairway-button-receiver-onboard-ada4001` remains at 0% and must not be promoted. |
+| Production Hosting | Production site `savvy-kit-496703-r5`; live version `222c914e2f7b04a0`, release `1796163776447000` | INC-01 release verified on both origins across 130 application files. Immediate prior version `0a95e360cd3d7fe9`, release `1796001152147000`; retained rollback version `14342fd7ffbc062d`. See the [INC-01 release record](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01). |
+| Production Admin / receiver | Admin `fairway-admin-inc01-menu`, image `sha256:c78c13d72d5d2d629bf8e525550aa5ae915d17dec08f16d96091853395db913b`, and receiver `fairway-button-receiver-bay-menu-1117`, both Ready at 100% | Admin promoted for INC-01 on 2026-12-01; receiver remained unchanged. Admin rollback revision `fairway-admin-00050-wr5`; its retained rollback tag and all pre-existing tags remain. See the [INC-01 release record](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01). |
+| CUST-0002 menu qualification | Active Cart and Restaurant menus at `/cartmenus/cust-0002_cart_menu` and `/cartmenus/cust-0002_restaurant_menu`; both management dashboards verified | CPO accepted production qualification 2026-12-01. Existing cart inventory and CUST-0001 operations were preserved. See the [INC-01 qualification record](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01). |
 | OTA implementation | **Prototype 4.0 — CPO field-validated stable firmware baseline** (2026-11-11); per-device capability eligibility is retired in production (2026-11-15) | Published releases, immutable artifacts, device records and assignments are unchanged by this deployment. All six devices are selectable. FRB-0002 retains a pre-existing active-assignment Course mismatch, separate from capability eligibility; see the [release record](#ota-capability-gate-retirement-production-release-2026-11-15). |
 | Approved firmware / qualification | `OTA-0.1-r4` (`0.1.0+6`) is the USB bootstrap; `OTA-0.1alt-r4` (`0.1.0+7`) and `OTA-1.0-r4` (`1.0.0+4`) are approved successor identities | r4 acceptance/publication and FRB-0005 autonomous transitions are recorded in dated release evidence. Earlier r3 builds are superseded lineage, not current unaccepted candidates. No physical rollback/interrupted-download recovery qualification is inferred. |
 | FRB-0005 commissioning | Running `1.0.0+4` (nightly) via autonomous OTA from `0.1.0+7`; credential generation 6 active | Clean USB install of `OTA-0.1-r4` (2026-11-10 17:57 Pacific), OTA to `0.1.0+7` with post-OTA request/COMPLETE, then nightly OTA to `1.0.0+4` (2026-11-11). Post-`1.0.0+4` request/COMPLETE not separately exercised. PV8 still required for USB service access. |

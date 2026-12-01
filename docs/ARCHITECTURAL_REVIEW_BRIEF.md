@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; Program Increment execution pending
+ **Status:** Accepted working reference; Program Increment execution in progress; INC-01 complete and INC-02 next
 
 ---
 
@@ -68,7 +68,7 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
 | CPO decisions D-008–D-010 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility and device provisioning |
-| Program Increment execution | INC-01 in progress; Placeholder Hills production qualification and CPO acceptance remain open |
+| Program Increment execution | INC-01 complete; Placeholder Hills production qualification and CPO acceptance completed 2026-12-01; INC-02 is next |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -705,7 +705,7 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☐ |
 | B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☐ |
 | B-05 | Establish repeatable technical Customer provisioning | Shared Admin workflows reliably create or reconcile modular resources, safely retry or recover interruption, and report technical resource existence/integrity; empty and partially configured Customers remain valid, with no commercial onboarding or activation gate | ☐ |
-| B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention or a content-population prerequisite; qualify these specific outcomes on CUST-0002 under authorization, preserve existing CUST-0002 cart inventory/configuration and CUST-0001 operations, and obtain CPO acceptance | ☐ |
+| B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention or a content-population prerequisite; qualify these specific outcomes on CUST-0002 under authorization, preserve existing CUST-0002 cart inventory/configuration and CUST-0001 operations, and obtain CPO acceptance | ☒ |
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
 | B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly | ☐ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
@@ -819,7 +819,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment; remaining increments start with INC-01.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 was completed and accepted on 2026-12-01; INC-02 is next.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
