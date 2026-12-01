@@ -247,6 +247,19 @@ presence in production.
   prior COURSE-0004 deletion instruction was withdrawn by the CPO; COURSE-0004,
   its associated requests and FRB-0002's current assignment must be preserved.
 
+### Technical provisioning and CPO onboarding boundary
+
+Engineering owns consistent provisioning of the shared product architecture,
+including the Admin interfaces, configuration fields, capabilities and
+Customer-isolated data structures the CPO uses. The CPO manages Customer data
+onboarding, creation of applicable Courses and other operational entities,
+Customer-specific configuration, commissioning, user training and the decision
+to commence commercial operations. Empty and partially configured Customers
+are valid and may remain so for several weeks. Technical provisioning status
+reports resource existence or integrity only; it does not assess commercial
+readiness or impose onboarding completion or activation gates. Technical
+integrity and security constraints remain applicable.
+
 ### Customer ownership cutover completion and Course inventory status
 
 The Customer-owned operational cutover completed on 2026-11-16. Production

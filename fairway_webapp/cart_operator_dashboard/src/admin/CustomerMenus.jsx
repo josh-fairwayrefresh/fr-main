@@ -8,7 +8,9 @@ export default function CustomerMenus({ user, apiBaseUrl, customer }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState(null);
+  const [provisioningMessage, setProvisioningMessage] = useState('');
   const path = `/api/v1/admin/customers/${encodeURIComponent(customer.customer_id)}/menus`;
+  const courseCount = customer.courses?.length ?? 0;
 
   async function load(signal) {
     setLoading(true);
@@ -25,9 +27,25 @@ export default function CustomerMenus({ user, apiBaseUrl, customer }) {
       if (!controller.signal.aborted) setError(reason.message);
     });
     return () => controller.abort();
-  }, [user, apiBaseUrl, customer.customer_id]);
+  }, [user, apiBaseUrl, customer.customer_id, courseCount]);
 
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview]);
+
+  async function provisionDefaults() {
+    setPending(true);
+    setError('');
+    setProvisioningMessage('');
+    try {
+      const result = await adminRequest(user, apiBaseUrl,
+        `/api/v1/admin/customers/${encodeURIComponent(customer.customer_id)}/provision-menus`,
+        { method: 'POST', body: {} });
+      setProvisioningMessage(result.status === 'ready'
+        ? 'Default inventory menus are ready. Existing inventory, menu settings, aliases, and access grants were preserved.'
+        : `Provisioning is ${result.status}: ${result.missing.join(', ')}. Existing inventory and access grants were not changed.`);
+      await load();
+    } catch (reason) { setError(reason.message); }
+    finally { setPending(false); }
+  }
 
   async function save(event) {
     event.preventDefault();
@@ -87,8 +105,12 @@ export default function CustomerMenus({ user, apiBaseUrl, customer }) {
 
   return <section className="a-panel" aria-label={`${customer.customer_name} menus`}>
     <div className="a-section-heading"><div><p>CUSTOMER ASSETS</p><h3>Menus</h3></div>
-      <button type="button" className="a-primary" disabled={pending} onClick={() => setEditing({ name: '', type: 'cart', asset_id: '', aliases: '' })}>Add menu</button>
+      <div className="a-actions">
+        <button type="button" disabled={pending} onClick={provisionDefaults}>Provision missing defaults</button>
+        <button type="button" className="a-primary" disabled={pending} onClick={() => setEditing({ name: '', type: 'cart', asset_id: '', aliases: '' })}>Add menu</button>
+      </div>
     </div>
+    {provisioningMessage && <p role="status">{provisioningMessage}</p>}
     {error && <p className="a-notice a-error" role="alert">{error} <button type="button" onClick={() => load().catch(reason => setError(reason.message))}>Retry</button></p>}
     {loading && <p role="status">Loading menus…</p>}
     {!loading && menus.length === 0 && !error && <p>No menus configured.</p>}

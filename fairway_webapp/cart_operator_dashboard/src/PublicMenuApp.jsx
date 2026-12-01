@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CreditCard, RefreshCw } from 'lucide-react';
 import { publicMenuRequest } from './lib/inventoryApi.mjs';
 import { formatPublishedAt, groupPublishedProducts } from './lib/inventoryModel.mjs';
+import { restaurantMenuHref } from './lib/publicMenuNavigation.mjs';
 import MenuCategoryGrid from './MenuCategoryGrid';
 // Trimmed web derivative of docs/logo_source_files/fairway-refresh/fairway-refresh-stacked-transparent.png.
 import fairwayRefreshStackedLogo from './assets/fairway-refresh-stacked-web.png';
@@ -65,7 +66,7 @@ export default function PublicMenuApp({ apiBaseUrl, slug }) {
             !(Array.isArray(result.subtitle) && result.subtitle.every(line => typeof line === 'string')))) {
         throw new Error('The menu response could not be verified.');
       }
-      setMenu(result);
+      setMenu({ ...result, restaurant_menu_href: restaurantMenuHref(result) });
       setStatus('ready');
     } catch (reason) {
       if (controller.signal.aborted || reason.name === 'AbortError') return;
@@ -103,6 +104,9 @@ export default function PublicMenuApp({ apiBaseUrl, slug }) {
       </div>}
     </header>
 
+    {menu?.restaurant_menu_href && <nav className="pm-menu-nav" aria-label="Customer menus">
+      <a href={menu.restaurant_menu_href}>Restaurant Menu</a>
+    </nav>}
     {status === 'loading' && <MenuMessage title="Loading menu" detail="The current menu is loading." />}
     {status === 'unavailable' && <MenuMessage title="Menu unavailable" detail={error || 'Please try again shortly.'} retry={() => loadMenu()} />}
     {status === 'ready' && categories.length === 0 && <MenuMessage title="No items listed" detail="There are no items currently on this menu." />}

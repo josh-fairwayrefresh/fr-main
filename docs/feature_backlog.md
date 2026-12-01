@@ -58,7 +58,7 @@ physical print/laminated-sign scan acceptance.
 | Broader course analytics | Course-level analytics beyond the accepted Cart Operator day/week/month service summaries remain deferred. |
 | NCS 3.4 migration evaluation | FRB-0001 through FRB-0005 have CPO-confirmed physical validation; FRB-0006 reliability remains unresolved, so the full-fleet field-operation gate is not met. Evaluate migration from NCS 3.1.1 only as a separately authorized task; assess Errata 36/AP-protect and power-policy implications before changing the accepted build baseline. |
 | Branch protection and CI | October 21 PR #2 inspection found no required checks/protections; no tracked GitHub Actions workflow. Protection/CI design and setup need a separately authorized increment. [Details](#review-enforcement-gap). |
-| Provisioning policy and automation | Transactional allocation and prepared rotations exist; manufacturing, compromise/revocation, secret delivery, and end-to-end automation remain incomplete. [Details](#provisioning-policy-and-automation). |
+| Provisioning policy and automation | The CPO-approved D-010 Admin-controlled device provisioning/deployment target is planned for INC-05; it is not implemented in the current workflow. Manufacturing, compromise/revocation and secure secret-delivery policies remain deferred. [Details](#provisioning-policy-and-automation). |
 
 ## Digital Recovery Readiness
 
@@ -158,20 +158,24 @@ whole-product shutdown.
 - **Evidence/known versus missing:** [Provisioning owner](DEVICE_PROVISIONING_GUIDE.md)
   documents centralized transactional identity allocation, one-time issuance,
   prepared rotation with version guards, device-specific build verification,
-  and completed recoveries. These exist; manufacturing serialization,
-  routine rotation/revocation and compromise response, secure secret delivery,
-  and automation beyond the allocator/manual workflow remain deferred.
-- **Impact/blocking:** Manual steps and unagreed policy limit repeatable fleet
-  provisioning and compromise response. Blocks scale/automation readiness,
-  not a claim that already commissioned devices lack identity or credentials.
-- **Durable outcome/dependencies/acceptance:** Obtain CPO policy decisions on
-  manufacturing/ownership handoff, revocation/compromise and custody, then
-  scope automation against the existing single-active-credential contract.
-  Depend on signing/provenance, secure input/artifact handling and compatible
-  recovery. Validate concurrent allocation, partial issuance, response loss,
-  wrong-device input, prepare/cancel/activate retry, secret redaction, and
-  field-compatible recovery. No bulk credentials or fleet operations are
-  authorized by this entry.
+  and completed recoveries. D-010 approves a future Admin operating model in
+  INC-05 so the CPO can provision, deploy, assign, update and manage devices
+  after approved firmware release without development-agent intervention or
+  manual engineering commands. The increment will determine whether supporting
+  local programming software is needed. This target is not yet implemented.
+  Manufacturing serialization, routine rotation/revocation and compromise
+  response, and secure secret delivery remain separate deferred policy work.
+- **Impact/blocking:** The current allocator and manual workflow do not yet
+  provide the approved target level of CPO independence. This is staged device
+  provisioning work, not an INC-01 prerequisite or a claim that commissioned
+  devices lack identity or credentials.
+- **Durable outcome/dependencies/acceptance:** Implement the staged Admin
+  workflow within existing identity, signing/provenance, secure input/artifact
+  handling and recovery boundaries. Validate concurrent allocation, partial
+  issuance, response loss, wrong-device input, prepare/cancel/activate retry,
+  secret redaction and field-compatible recovery. The CPO retains physical
+  responsibilities. No bulk credentials or fleet operations are authorized by
+  this entry.
 
 ## Archived or abandoned work
 

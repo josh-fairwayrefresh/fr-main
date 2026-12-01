@@ -920,4 +920,17 @@ Device lifecycle and assignment remain separately represented in the registry; d
 
 ## Future work
 
-Manufacturing serialization, credential revocation and broader compromise policy, secure secret-delivery policy, and provisioning automation beyond the existing allocator/workflow remain deferred items in `docs/feature_backlog.md`. The prepared-rotation backend is deployed. FRB-0003 preparation, firmware replacement, activation, and CPO-confirmed physical end-to-end validation are complete.
+The CPO-approved D-010 target is an Admin-controlled operating model that
+allows the CPO to provision, deploy, assign, update and manage devices after
+engineering releases tested and approved firmware, without development-agent
+intervention or manual engineering commands. This is future work for INC-05,
+not a description of the current workflow. That increment will determine
+whether supporting local programming software is needed. The CPO retains
+physical hardware responsibilities.
+
+Manufacturing serialization, credential revocation and broader compromise
+policy, and secure secret-delivery policy remain deferred items in
+`docs/feature_backlog.md`; they are distinct from the approved Admin
+provisioning target. The prepared-rotation backend is deployed. FRB-0003
+preparation, firmware replacement, activation, and CPO-confirmed physical
+end-to-end validation are complete.
