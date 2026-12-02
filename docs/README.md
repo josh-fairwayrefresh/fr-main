@@ -103,10 +103,27 @@ release. The approved-main candidate is live at version `60da5d4d54506472`;
 both production origins serve all 130 application files with the approved
 cache policies. The CPO confirmed Placeholder Hills identity on the Cart
 Inventory Dashboard; neutral PWA metadata, the production design-review route,
-and existing public menu behavior were verified. INC-03 is next. See the
+and existing public menu behavior were verified. INC-03 was formally accepted
+by the CPO and completed without application changes; B-01, B-02, B-05 and
+C-01 are complete. INC-04 is the next Program Increment. See the
 [accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done),
 [INC-01 qualification evidence](DEPLOYMENT_GUIDE.md#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01),
 and [INC-02 release and qualification record](DEPLOYMENT_GUIDE.md#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02).
+
+The source-derived capability inventory, Customer configuration and
+provisioning map, Admin coverage assessment, and transferability evidence are
+maintained in the canonical
+[Capability Transferability and Provisioning Register](CAPABILITY_TRANSFERABILITY_REGISTER.md).
+Update that register when development adds, materially changes, or retires a
+capability; Section 8 of the Architectural Review Brief remains the sole
+roadmap completion record.
+
+The CPO-approved D-011 device lifecycle decision adds Customer-independent
+return to Fairway Refresh inventory and redeployment through the existing
+assignment architecture. Its full lifecycle and operational-request denial
+invariants are assigned to INC-05; the current implementation evidence and
+qualification boundary are recorded in the capability register and
+[Device Provisioning Guide](DEVICE_PROVISIONING_GUIDE.md#future-work).
 
 ## Historical Release Summaries
 
