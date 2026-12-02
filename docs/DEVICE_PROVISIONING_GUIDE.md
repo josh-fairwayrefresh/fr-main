@@ -180,9 +180,20 @@ The canonical persisted Device `state` values are `in_inventory`, `deployed`, `m
 
 - New provisioned devices begin in `in_inventory` with no Customer/Course/location assignment.
 - Transitioning to `deployed` requires a valid Customer, a Course belonging to that Customer, and a valid location; state and assignment are written atomically.
-- Returning to `in_inventory` or entering `maintenance` clears the complete active assignment. A cross-Customer transfer follows the existing inventory workflow; Maintenance is a headquarters-held service/testing category, not an active Customer/Course placement.
+- Returning to `in_inventory` or entering `maintenance` clears the complete
+  active assignment. Admin deployment from inventory accepts a new Customer
+  assignment, while direct assignment mutation rejects changing the Customer
+  on an already-assigned Device. Existing tests do not qualify the complete
+  cross-Customer return-and-redeployment lifecycle; D-011 defines that target
+  for INC-05. Maintenance is a headquarters-held service/testing category,
+  not an active Customer/Course placement.
 - Retired records are retained for provenance; there is no normal delete workflow.
-- Backend communication is permitted for `in_inventory`, `deployed`, and `maintenance`; `retired`, missing, malformed, and unknown states fail closed.
+- General backend communication is permitted for `in_inventory`, `deployed`,
+  and `maintenance`; `retired`, missing, malformed, and unknown states fail
+  closed. D-011 separately requires that an inventory Device cannot create an
+  operational service request against its former Customer; general
+  device-management communication does not imply operational request
+  permission.
 
 Customer/Course names are synchronized display copies from authoritative records. SIM identifiers, commissioning/service metadata, and administrative notes belong in the operational registry, not in canonical engineering documents.
 
@@ -519,7 +530,7 @@ protection.
 | Customer identity and account fields | `customers/{customerId}`, through the authenticated Admin customer service | Customer name/comments may be edited. Customer identity and records are not deleted or recreated by provisioning or firmware operations. |
 | Course identity and Customer relationship | `customers/{customerId}/courses/{courseId}`, through the authenticated Admin course service | Course name, timezone, service schedule, and comments may be edited. Parent path owns the Customer relationship; provisioning and firmware operations do not change it. |
 | Permanent device identity | `devices/{FRB-XXXX}` document ID, allocated by the backend | The ID is permanent. A Device record is not deleted/recreated or renamed by credential or firmware operations. Retired records remain. |
-| Device assignment and lifecycle | Fields on that same Device record; `updateDeviceAssignment` and `updateDeviceState` | Authorized Admin workflows may assign/reassign a Course within its Customer, move a device through inventory (which clears assignment), and change lifecycle state. Cross-Customer transfer is not supported by the current service. |
+| Device assignment and lifecycle | Fields on that same Device record; `updateDeviceAssignment` and `updateDeviceState` | Authorized Admin workflows may assign/reassign a Course within its Customer, move a Device through inventory (which clears assignment), and deploy it from inventory with a new Customer assignment. Direct assignment mutation rejects changing an existing Customer. The full cross-Customer lifecycle and inventory request-denial invariants remain unqualified; see D-011 and INC-05. |
 | Device credential and generation | `credential` verifier and `credential_generation` on that Device; `credential_lifecycle.js` | Authorized credential lifecycle operations replace only credential material, generation, and update timestamp. Legacy missing generation means generation zero. |
 | User identity and permissions | Firebase Authentication owns user identity; `user_access/{uid}` owns Fairway roles and Customer/Course access | The authenticated Admin User Management workflow may change access. Device provisioning, authentication, credential rotation, and firmware reporting do not write user accounts or permissions. |
 | Golfer requests and outcomes | Top-level `requests/{requestId}`, created by authenticated device-event handling and updated by authorized operator actions | A new event creates a request snapshot. Authorized CONFIRM, COMPLETE, or CANCEL actions may update its operational outcome and timestamps; provisioning and firmware transitions do not edit or delete request history. |
@@ -920,13 +931,20 @@ Device lifecycle and assignment remain separately represented in the registry; d
 
 ## Future work
 
-The CPO-approved D-010 target is an Admin-controlled operating model that
-allows the CPO to provision, deploy, assign, update and manage devices after
-engineering releases tested and approved firmware, without development-agent
-intervention or manual engineering commands. This is future work for INC-05,
-not a description of the current workflow. That increment will determine
-whether supporting local programming software is needed. The CPO retains
-physical hardware responsibilities.
+The CPO-approved D-010/D-011 target is an Admin-controlled operating model
+that allows the CPO to provision, deploy, assign, update and manage Devices
+after engineering releases tested and approved firmware, including return to
+Fairway Refresh internal inventory, reassignment to another Customer, and
+retirement through the existing inventory and assignment architecture. The
+Device identity, SIM registration, credentials, installed firmware,
+maintenance history, and historical operational Customer associations remain
+intact through reassignment; current assignment governs access and request
+routing, and an inventory Device cannot create an operational request against
+its former Customer. Customer reassignment alone does not require routine
+reprovisioning, credential regeneration, or firmware flashing. The complete
+lifecycle remains future work for INC-05 and is not yet end-to-end qualified.
+That increment will determine whether supporting local programming software
+is needed. The CPO retains physical hardware responsibilities.
 
 Manufacturing serialization, credential revocation and broader compromise
 policy, and secure secret-delivery policy remain deferred items in

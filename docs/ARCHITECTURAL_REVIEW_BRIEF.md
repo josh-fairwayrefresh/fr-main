@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; Program Increment execution in progress; INC-01 and INC-02 complete; INC-03 next
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 is the next Program Increment
 
 ---
 
@@ -67,8 +67,8 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | Architect review | Completed; consolidated Version 1.0 direction accepted |
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
-| CPO decisions D-008–D-010 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility and device provisioning |
-| Program Increment execution | INC-01 complete; INC-02 production qualification and CPO acceptance completed 2026-12-02; INC-03 is next |
+| CPO decisions D-008–D-011 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, and the complete Device lifecycle |
+| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 is next |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -206,6 +206,30 @@ commands. Supporting local programming software may be necessary; its
 architecture is determined in the applicable device provisioning increment.
 Implementation may be staged. Physical hardware responsibilities remain with
 the CPO under D-007. D-010 does not expand INC-01.
+
+## **D-011 — Customer-Independent Device Inventory and Redeployment**
+
+Fairway Refresh retains ownership of each Device throughout its lifecycle.
+`In Inventory` means the Device is held in Fairway Refresh internal inventory
+with no active Customer, Course, service, or location assignment. Through the
+existing Admin inventory and assignment workflow, the CPO may return a Device
+from any Customer to internal inventory and later assign it to any Customer,
+Course, service, and location.
+
+Reassignment preserves the permanent Device identity, SIM registration,
+credentials, installed firmware, and applicable maintenance history.
+Historical operational records retain their original Customer associations.
+Current Customer access and request routing derive from the Device's current
+assignment. An inventory Device cannot create an operational service request
+against its former Customer.
+
+Customer redeployment extends the existing inventory and assignment
+architecture; it does not introduce a separate transfer system. A Customer
+change alone does not require routine Device reprovisioning, credential
+regeneration, or firmware flashing. Retirement remains within the same
+Fairway Refresh-owned lifecycle. Detailed implementation design and
+qualification belong to INC-05; this decision does not assert that the
+end-to-end lifecycle is already qualified.
 
 # **4\. Governing Architectural Principles**
 
@@ -517,6 +541,7 @@ Review scope:
 * Firmware release selection.  
 * Device registration and validation.  
 * Customer, service and location assignment.  
+* Fairway Refresh internal inventory, Customer-independent redeployment, and lifecycle return.
 * OTA eligibility and assignment.  
 * Device health.  
 * Replacement and retirement.  
@@ -537,7 +562,18 @@ The target provisioning architecture shall establish:
 * Safe retry and recovery.  
 * Protection against duplicate device identities and unintended assignments.
 
-Existing validated firmware and software provisioning behavior shall not be redesigned without demonstrated justification. Hardware architecture and physical operations remain outside this review.
+The existing Admin workflow returns a Device to `in_inventory` by clearing
+its active assignment and accepts assignment fields when deploying from
+inventory. Direct assignment mutation does not change an already assigned
+Customer. Existing source and tests do not establish the complete
+Customer-to-inventory-to-different-Customer lifecycle or the required
+operational-request denial while in inventory. INC-05 shall qualify the
+end-to-end D-011 invariants through the existing workflow; it shall not add a
+separate transfer system or routine reprovisioning.
+
+Existing validated firmware and software provisioning behavior shall not be
+redesigned without demonstrated justification. Hardware architecture and
+physical operations remain outside this review.
 
 **Status:** Open — critical operational independence objective.
 
@@ -657,7 +693,7 @@ The following register consolidates material findings and decisions from the Arc
 | F-008 | Incomplete end-to-end Customer provisioning | 2 | Establish coverage and roadmap |
 | F-009 | Explicit feature activation and access grants | 2, 7 | Accepted intentional behavior |
 | F-010 | Deferred administrative workflows | 2, 8 | Incorporate into target-state roadmap; Customer exit and archiving are excluded under D-005 |
-| F-011 | Engineering-agent dependency for device provisioning | 8 | Implement the staged Admin-controlled D-010 target under INC-05 |
+| F-011 | Engineering-agent dependency for device provisioning | 8 | Implement the staged Admin-controlled D-010/D-011 target under INC-05 |
 | F-012 | Unsupported menu-independent inventory requirement | 4 | Closed — CPO confirmed it is not a product requirement; preserve accepted inventory behavior and retain WIP without integration |
 | F-013 | Reporting worker listener warnings | 11 | Monitor; investigate if material evidence warrants |
 | F-014 | Complete multi-Customer qualification not yet established | 12 | Qualify applicable workflows on Placeholder Hills; preserve CUST-0001 operations |
@@ -700,20 +736,26 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 
 | ID | Task | Completion condition | Done |
 | ----- | ----- | ----- | ----- |
-| B-01 | Establish complete released-capability inventory | Every released capability and its provisioning requirements accounted for | ☐ |
-| B-02 | Establish Customer configuration coverage | Required configuration, ownership, defaults and dependencies identified | ☐ |
+| B-01 | Establish complete released-capability inventory | Every released capability and its provisioning requirements accounted for | ☒ |
+| B-02 | Establish Customer configuration coverage | Required configuration, ownership, defaults and dependencies identified | ☒ |
 | B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☐ |
 | B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☐ |
-| B-05 | Establish repeatable technical Customer provisioning | Shared Admin workflows reliably create or reconcile modular resources, safely retry or recover interruption, and report technical resource existence/integrity; empty and partially configured Customers remain valid, with no commercial onboarding or activation gate | ☐ |
+| B-05 | Establish repeatable technical Customer provisioning | Shared Admin workflows create or reconcile modular resources through existing resource views and reconciliation actions; existing technical state is sufficient, and no additional provisioning-status surface or operation journal is required. Empty and partially configured Customers remain valid, with no commercial onboarding or activation gate. Existing normal error handling is sufficient; interrupted Customer/Course data entry may be repeated and does not require persistent operation identities, create replay, specialized retry/status controls or interruption-recovery testing | ☒ |
 | B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention or a content-population prerequisite; qualify these specific outcomes on CUST-0002 under authorization, preserve existing CUST-0002 cart inventory/configuration and CUST-0001 operations, and obtain CPO acceptance | ☒ |
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
 | B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly | ☐ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
-| B-10 | Validate Admin-controlled device provisioning and firmware deployment | After engineering releases tested and approved firmware, the CPO can independently provision, deploy, assign, update and manage devices through Admin within applicable security constraints; physical hardware operations remain CPO-managed | ☐ |
+| B-10 | Validate Admin-controlled device provisioning, lifecycle and firmware deployment | Under D-010 and D-011, the CPO can administer the full Device lifecycle through the existing Admin inventory and assignment architecture, from initial provisioning through internal inventory, Customer assignment, deployment, management, return, redeployment and retirement. Identity and operational-history invariants are defined in D-011; physical hardware operations remain CPO-managed | ☐ |
 | B-11 | Identify required immediate Admin improvements | Onboarding-critical administrative gaps corrected or explicitly accommodated | ☐ |
 | B-12 | Conduct Placeholder Hills technical provisioning and isolation qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys beyond B-06 are qualified on CUST-0002 production under task-specific authorization, preserving CUST-0001 operations; CPO-managed content, training and commercial launch are not prerequisites | ☐ |
 | B-13 | Establish evidence-based technical qualification recommendation | Architect reports validated technical capabilities, limitations and unresolved engineering constraints without assessing or gating commercial onboarding | ☐ |
 | B-14 | Obtain CPO acceptance of second-Customer technical qualification | CPO accepts the technical qualification evidence and disclosed limits; the CPO separately decides when to commence commercial operations | ☐ |
+
+**INC-03 acceptance:** The CPO formally accepted INC-03 and the Architect's
+recommendation to complete B-01, B-02, B-05, and C-01 without application
+changes. These roadmap items are complete; INC-04 is the next Program
+Increment. Preserve B-05's accepted normal error handling and its explicit
+rejection of additional Customer/Course interruption-recovery mechanisms.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or
@@ -727,11 +769,11 @@ evidence remain explicit.
 
 | ID | Task | Completion condition | Done |
 | ----- | ----- | ----- | ----- |
-| C-01 | Complete Admin provisioning coverage assessment | Every provisioning activity mapped to an existing or planned Admin capability | ☐ |
+| C-01 | Complete Admin provisioning coverage assessment | Every provisioning activity mapped to an existing or planned Admin capability | ☒ |
 | C-02 | Establish staged Admin development roadmap | All outstanding administrative capabilities have defined implementation increments | ☐ |
-| C-03 | Establish deterministic software-controlled device provisioning architecture | Define the Admin workflow, responsibilities, interfaces, security boundaries and validation for provisioning, deployment, assignment, update and management after approved firmware release; determine whether supporting local programming software is needed; physical hardware responsibilities remain CPO-managed | ☐ |
-| C-04 | Implement Admin-controlled device provisioning and deployment tooling | The CPO can independently provision, deploy, assign, update and manage devices through the approved Admin operating model without development-agent intervention or manual engineering commands; implementation may be staged and physical hardware operations remain CPO-managed | ☐ |
-| C-05 | Complete remaining Admin provisioning capabilities | Target-state coverage achieved or formally staged by CPO decision | ☐ |
+| C-03 | Establish deterministic software-controlled device provisioning architecture | Define the D-010/D-011 Admin workflow and validation for the full Device lifecycle, including Customer-independent redeployment through internal inventory; preserve identity, credentials, SIM, installed firmware and historical operational context; determine whether supporting local programming software is needed; physical hardware responsibilities remain CPO-managed | ☐ |
+| C-04 | Implement Admin-controlled device provisioning and deployment tooling | The CPO can independently manage the D-010/D-011 Device lifecycle through the approved Admin inventory and assignment workflow without development-agent intervention or manual engineering commands; implementation may be staged and physical hardware operations remain CPO-managed | ☐ |
+| C-05 | Complete remaining Admin provisioning capabilities | Target-state coverage, including Customer-independent Device inventory and redeployment, achieved or formally staged by CPO decision | ☐ |
 | C-06 | Resolve demonstrated frontend modularity defects | Shared functionality and Customer context correctly owned | ☐ |
 | C-07 | Resolve demonstrated backend modularity defects | Responsibilities and shared logic appropriately separated | ☐ |
 | C-08 | Resolve demonstrated competing Sources of Truth | Each consequential behavior and state has one authoritative owner | ☐ |
@@ -819,7 +861,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 was completed and accepted on 2026-12-01; INC-02 was completed and accepted on 2026-12-02; INC-03 is next.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the next Program Increment; its implementation has not commenced.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
@@ -827,8 +869,8 @@ The sequence below is the agreed planning baseline, not a separate completion re
 | INC-01 | Development baseline and automatic inventory/menu provisioning | A | A-02–A-04, B-06 |
 | INC-02 | Shared-product quick wins | A | A-05–A-08 |
 | INC-03 | Complete modular capability and Admin provisioning coverage | B | B-01–B-02, B-05, C-01 |
-| INC-04 | Customer provisioning and isolation qualification on Placeholder Hills | B | B-03–B-04, B-07–B-09, B-11–B-12 |
-| INC-05 | Autonomous device provisioning and firmware deployment, staged where justified | B | B-10, C-03–C-05 |
+| INC-04 | Admin Customer-logo and Driving Range QR-bay configuration, plus capability transferability and isolation qualification on Placeholder Hills | B | B-02–B-04, B-07–B-09, B-11–B-12 |
+| INC-05 | Autonomous device lifecycle administration, provisioning and firmware deployment, staged where justified | B | D-010–D-011, B-10, C-03–C-05 |
 | INC-06 | Second-Customer technical qualification and CPO acceptance | B | B-13–B-14, C-13 |
 | Subsequent increments | Shared software modularity, firmware architecture and reliability, infrastructure scalability and operational recovery | C | C-02, C-06–C-12, C-14–C-17 |
 
@@ -836,29 +878,17 @@ These are agile planning objectives, not rigid sprint commitments. Related work 
 
 # **11\. Capability Transferability and Provisioning Register**
 
-A working register shall be established to ensure that no released product capability is omitted from the onboarding and scalability assessment.
+The single canonical, source-derived capability inventory and provisioning
+coverage map is the standalone
+[Capability Transferability and Provisioning Register](CAPABILITY_TRANSFERABILITY_REGISTER.md).
+It records implementation and configuration owners, prerequisites, defaults,
+provisioning paths, activation authority, isolation and transferability
+evidence, Admin coverage, remaining gaps, and roadmap references without
+duplicating subsystem requirements.
 
-For each capability, record:
-
-| Field | Required information |
-| ----- | ----- |
-| Capability | Released product functionality |
-| Implementation owner | Authoritative shared implementation |
-| Configuration owner | Authoritative configuration location |
-| Prerequisites | Required services, assets, permissions or other dependencies |
-| Provisioning path | Existing Admin or approved operational procedure |
-| Default behavior | Behavior before explicit configuration |
-| Activation authority | Who may enable or configure the capability |
-| Isolation evidence | Evidence of correct Customer boundaries |
-| Transferability evidence | Evidence of operation for a newly configured Customer |
-| Admin coverage | Complete, partial or absent |
-| Remaining gap | Specific deficiency, if any |
-| Roadmap reference | Corresponding remediation or development task |
-| Status | Review and acceptance state |
-
-This register shall be the principal coverage mechanism for determining whether every applicable released capability travels with each new Customer.
-
-It is the single authoritative capability and provisioning coverage map and shall reference canonical requirements rather than duplicate them. Roadmap task completion is authoritative in Section 8; this register records capability coverage and transferability evidence, not a competing task-completion status.
+Maintain the register when development adds, materially changes, or retires a
+capability. Section 8 remains the authoritative roadmap completion record;
+the capability register is not a competing task-completion status.
 
 # **12\. Engineering Learnings and Decision Register**
 
@@ -921,7 +951,7 @@ Remaining longer-term development commitments are explicitly accepted and assign
 
 ## **Milestone M5 — Target Administrative Independence Achieved**
 
-All routine software-controlled provisioning and administrative activities can be performed through the approved Admin-controlled operating model, including device provisioning and deployment tooling. Physical hardware responsibilities remain with the CPO under D-007.
+All routine software-controlled provisioning and administrative activities can be performed through the approved Admin-controlled operating model, including the complete D-010/D-011 Device lifecycle from initial provisioning and internal inventory through Customer assignment, deployment, management, redeployment and retirement. Physical hardware responsibilities remain with the CPO under D-007.
 
 This milestone may extend into subsequent Program Increments if the CPO accepts staged implementation.
 
@@ -936,9 +966,12 @@ The Commercial Scalability Readiness Program Increment is complete when:
    gate is introduced.
 4. Every applicable released capability is demonstrably transferable without
    source changes or unintended inheritance of another Customer’s data or
-   access; interrupted provisioning can be safely retried or recovered, and
-   technical status clearly reports resource existence or integrity without
-   implying commercial readiness.
+   access. Any technical state exposed by existing interfaces describes
+   resource existence or integrity without implying commercial readiness;
+   this does not require a separate provisioning-status surface. Existing
+   normal error handling is sufficient for interrupted Customer/Course data
+   entry; durable replay identities and specialized retry or recovery
+   controls are not required.
 5. Positive and negative authorization behavior is sufficiently validated, and qualification preserves CUST-0001 operational data, configuration, access, device assignments and service continuity.
 6. Material competing Sources of Truth and unintended Customer-specific implementations are corrected or explicitly dispositioned.
 7. Applicable Customer operational journeys are qualified using Placeholder Hills under D-006, alongside relevant isolated development and automated tests.
