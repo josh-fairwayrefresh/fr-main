@@ -26,17 +26,33 @@ const customers = [{
 }];
 const menusByCustomer = {
   'CUST-TEST': [{
-    menu_id: 'MENU-TEST-CART', name: 'Onboarding Cart', type: 'cart', state: 'active',
+    menu_id: 'MENU-TEST-CART', name: 'onboarding_cart', type: 'cart', state: 'active',
+    public_url: 'https://app.fairwayrefresh.com/cartmenus/cust-test_onboarding_cart',
+    aliases: ['legacy_cart_path'], asset_id: 'ASSET-TEST',
   }],
   'CUST-OTHER': [{
-    menu_id: 'MENU-OTHER-CART', name: 'Other Cart', type: 'cart', state: 'active',
+    menu_id: 'MENU-OTHER-CART', name: 'other_cart', type: 'cart', state: 'active',
+    public_url: 'https://app.fairwayrefresh.com/cartmenus/cust-other_other_cart',
+    aliases: ['legacy_other_cart'], asset_id: 'ASSET-OTHER',
   }],
 };
+const qrPngBytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAAAklEQVR4AewaftIAAAYvSURBVO3BUW4du7YgwUxiz3/K2eeTIAyUVJBMv9srwv7DGJcsxrhoMcZFizEuWoxx0Yc/ULmp4onKGxVPVE4VT1R2FW+oPKl4Q+Wmit1ijIsWY1y0GOOixRgXffiiit+g8kbFE5WTyk9QeaJyqtipfEXFE5VdxZOK36LyZDHGRYsxLlqMcdGHl1TeqPgJKm9UvKGyq/ibVJ5U/ASVNyq+azHGRYsxLlqMcdFijIs+/B+hsqs4qXyXyqniicqTiicVJ5VTxU7lpLKr+NctxrhoMcZFizEu+vA/rOKksqv4ioqdyqniicqTiv9fLMa4aDHGRYsxLlqMcdGHlyr+poqdyhsVO5WvqNhVvFGxUzmpPKk4qfyEir9lMcZFizEuWoxx0YcvUrlJZVdxUnmisqs4qTxROVXsVE4VTypOKr9B5abFGBctxrhoMcZFizEu+vAHFf+aip3KqeJfp7Kr+Jsq/iWLMS5ajHHRYoyLFmNc9OEPVJ5UvKHyRsUTlV3FT1HZVZxUnlT8BJXfovKk4icsxrhoMcZFizEu+vCSypOKU8VPqDipPKnYqZwqTio/QWVXcVJ5o2KncqrYqXxFxU7lScWTxRgXLca4aDHGRYsxLvrwBypPKm5SOVU8UdlVfEXFTuWJyk+p+FtUThU7lVPFTuVUsVuMcdFijIsWY1z04Q8qTiq/QeUrKnYVJ5VdxROVNypOKruKJypfobKrOKl8l8obFSeVXcWTxRgXLca4aDHGRYsxLvrwBypvqOwqTiq7ipPKE5U3Kt5Q2amcKnYqP6Vip3KqeKLypOKksqt4onKq2C3GuGgxxkWLMS768JLKqWKncqrYqfyUiicqP6HipLKrOKnsKr5C5YnKb6l4UrFTebIY46LFGBctxrhoMcZFH76oYqfyhsqu4o2KJyqniicqT1ROFU8qdiqnit9SsVN5Q+VUsat4shjjosUYFy3GuOjDSxVvVOxUThVPVE4V36XyFRVPVHYVv6XiicobKqeKXcVJZVfxZDHGRYsxLlqMcdFijIs+vKRyqthVnFR2FSeVN1R2FSeVXcVXqOwqThVPVHYVb6icKn6Lyq7iJyzGuGgxxkWLMS5ajHHRh5cqfoLKqeKJyqniScVO5VTxhsqTiicqp4onKruKk8q/ZDHGRYsxLlqMcdGHX6RyqnhD5Seo7Cp+SsUTlScVJ5UnFTuVU8VO5Q2VU8V3Lca4aDHGRYsxLlqMcZH9h4PKGxVPVN6o2KmcKnYqTyq+QuVJxXepnCqeqNxUcVLZVTxZjHHRYoyLFmNc9OEPKn5LxRsqT1R2FW+o/BaVN1R2FSeVXcUbKqeKncqpYqdyqtgtxrhoMcZFizEuWoxx0Yc/ULmp4knFE5UnFW9UvFGxU/mKip3KGyq7iq9QeaKyq3iyGOOixRgXLca46MMXVfwGlZ+i8qTib1E5VewqvkLlJ1T8lorvWoxx0WKMixZjXLQY46IPL6m8UfFGxU7lt1T8hIrfUnFS2an8loqfsBjjosUYFy3GuGgxxkUf/odUPFF5UnFS+a6Kk8qTiicqb1Q8UTlV7FROFd+1GOOixRgXLca46MP/EJUnFT+h4idUnFROFU9UdhVPVL5C5btUThW7xRgXLca4aDHGRYsxLvrwUsXfpLKreEPlScUTlVPFk4qdyqnijYrvqvgKle+qeLIY46LFGBctxrjowxep/EtUnlQ8qTipnCqeqOwqTiq7iq9Q+a6Kk8qTiicVJ5VdxZPFGBctxrhoMcZFizEusv8wxiWLMS5ajHHRYoyL/h9c6gJoH/pnYQAAAABJRU5ErkJggg=='), character => character.charCodeAt(0));
 const users = [
   { uid: 'admin-uid', email: 'admin@fairwayrefresh.com', disabled: false, status: 'PROVISIONED',
     authorization: { schema_version: 3, admin: true, customer_id: null, menu_ids: [], service_ids: [] } },
+  { uid: 'customer-active', email: 'shop.manager@example.test', disabled: false, status: 'PROVISIONED',
+    customer_id: 'CUST-TEST',
+    authorization: { schema_version: 3, admin: false, customer_id: 'CUST-TEST', menu_ids: ['MENU-TEST-CART'], service_ids: [] } },
+  { uid: 'customer-disabled', email: 'former.manager@example.test', disabled: true, status: 'PROVISIONED',
+    customer_id: 'CUST-TEST',
+    authorization: { schema_version: 3, admin: false, customer_id: 'CUST-TEST', menu_ids: [], service_ids: [] } },
+  { uid: 'orphan-record', email: null, disabled: null, status: 'ORPHANED RECORD',
+    access_record_present: true, access_record_valid: false, customer_id: 'CUST-OTHER', authorization: null },
+  { uid: 'unassigned-orphan', email: null, disabled: null, status: 'ORPHANED RECORD',
+    access_record_present: true, access_record_valid: false, customer_id: null, authorization: null },
 ];
 let nextCourse = 100;
+let nextMenu = 1;
 let nextUser = 1;
 window.onboardingCalls = [];
 
@@ -45,15 +61,38 @@ function failure(status, error) {
 }
 
 window.fetch = async (input, options = {}) => {
-  const path = new URL(input, location.origin).pathname;
+  const url = new URL(input, location.origin);
+  const path = url.pathname;
   const method = options.method || 'GET';
   const body = options.body ? JSON.parse(options.body) : null;
-  window.onboardingCalls.push({ path, method, body });
+  window.onboardingCalls.push({ path, method, body, search: url.search });
   if (method === 'GET' && path === '/api/v1/admin/fleet') return Response.json({ customers, devices: [] });
   if (method === 'GET' && path.endsWith('/staff')) return Response.json({ staff: [] });
   const customerMenus = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/menus$/);
   if (method === 'GET' && customerMenus) {
     return Response.json({ menus: menusByCustomer[customerMenus[1]] || [] });
+  }
+  if (method === 'POST' && customerMenus) {
+    const customerId = customerMenus[1];
+    const menu = {
+      menu_id: `MENU-CREATED-${nextMenu++}`,
+      name: body.name,
+      type: body.type,
+      state: 'active',
+      public_url: `https://app.fairwayrefresh.com/cartmenus/${customerId.toLowerCase()}_${body.name}`,
+      aliases: body.aliases,
+    };
+    menusByCustomer[customerId].push(menu);
+    return Response.json({ menu }, { status: 201 });
+  }
+  const customerMenu = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/menus\/([^/]+)$/);
+  if (method === 'PATCH' && customerMenu) {
+    const menu = menusByCustomer[customerMenu[1]].find(item => item.menu_id === customerMenu[2]);
+    Object.assign(menu, body);
+    return Response.json({ menu });
+  }
+  if (method === 'GET' && /^\/api\/v1\/admin\/customers\/[^/]+\/menus\/[^/]+\/qr$/.test(path)) {
+    return new Response(qrPngBytes, { headers: { 'Content-Type': 'image/png' } });
   }
   if (method === 'GET' && path === '/api/v1/admin/users') {
     return Response.json({ users, complete: true, next_page_token: null });
@@ -101,7 +140,7 @@ window.fetch = async (input, options = {}) => {
     };
     const created = {
       uid: `created-${nextUser++}`, email, disabled: false, status: 'PROVISIONED',
-      authorization,
+      customer_id: authorization.customer_id, authorization,
     };
     users.push(created);
     return Response.json({ uid: created.uid, email, disabled: false, authorization: created.authorization }, { status: 201 });
@@ -118,7 +157,16 @@ window.fetch = async (input, options = {}) => {
       return failure(400, 'invalid_access');
     }
     target.authorization = body;
+    target.customer_id = body.customer_id;
     return Response.json({ uid: target.uid, authorization: body });
+  }
+  const userDelete = path.match(/^\/api\/v1\/admin\/users\/([^/]+)$/);
+  if (method === 'DELETE' && userDelete) {
+    const uid = decodeURIComponent(userDelete[1]);
+    const index = users.findIndex((item) => item.uid === uid);
+    if (index < 0) return failure(404, 'user_not_found');
+    users.splice(index, 1);
+    return Response.json({ uid, deleted: true });
   }
   throw new Error(`Unexpected onboarding fixture request: ${method} ${path}`);
 };

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -21,9 +23,11 @@ const rgb = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
 const INITIAL_PASSWORD = 'Initial-Secret-4821';
 const RESET_PASSWORD = 'Replacement-Secret-9375';
 
-test('Customer onboarding: readable Add course, creation-only operation type, and managed users', { timeout: 120000 }, async () => {
+test('Customer onboarding and menu controls remain scoped and responsive', { timeout: 120000 }, async () => {
+  const screenshotDir = process.env.FAIRWAY_CUSTOMER_MENU_SCREENSHOT_DIR;
+  if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
   const server = await createServer({
-    root: fileURLToPath(new URL('..', import.meta.url)), configFile: false,
+    root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, mode: 'sandbox',
     appType: 'custom', server: { host: '127.0.0.1', port: 0 },
   });
   server.middlewares.use(async (request, response, next) => {
@@ -48,14 +52,20 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     page.on('pageerror', error => errors.push(error.message));
     const calls = (predicate) => page.evaluate(`onboardingCalls.filter(${predicate})`);
     await page.goto(origin + '/__onboarding');
+    await page.getByText('Sandbox environment', { exact: true }).waitFor();
 
     for (const width of [375, 768, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       const navigation = page.locator(width <= 700 ? '.a-mobile-nav' : '.a-sidebar nav');
       await navigation.getByRole('button', { name: 'Customers & Courses' }).click();
       const addCourse = page.getByRole('button', { name: 'Add course to Onboarding fixture Customer' });
+      const addMenu = page.getByRole('button', { name: 'Add menu to Onboarding fixture Customer' });
       await addCourse.waitFor();
+      await addMenu.waitFor();
+      const menuRow = page.locator('.a-menu-row').filter({ hasText: 'onboarding_cart' });
+      await menuRow.waitFor();
       assert.equal(await addCourse.innerText(), 'Add course');
+      assert.equal(await addMenu.innerText(), 'Add menu');
       const colors = await addCourse.evaluate(element => {
         const style = getComputedStyle(element);
         return { color: style.color, background: style.backgroundColor };
@@ -64,9 +74,87 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
         `Add course label contrast at ${width}px: ${JSON.stringify(colors)}`);
       const box = await addCourse.boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1 && box.height >= 38);
+      const [courseBox, menuBox] = await Promise.all([addCourse.boundingBox(), addMenu.boundingBox()]);
+      assert.ok(courseBox && menuBox);
+      assert.ok(Math.abs(menuBox.x - courseBox.x) < 1, `Add menu aligns below Add course at ${width}px`);
+      assert.ok(menuBox.y >= courseBox.y + courseBox.height, `Add menu is below Add course at ${width}px`);
+      const styles = await Promise.all([addCourse, addMenu].map(button => button.evaluate(element => {
+        const style = getComputedStyle(element);
+        return {
+          width: style.width, height: style.height, color: style.color,
+          background: style.backgroundColor, border: style.borderColor,
+          radius: style.borderRadius, fontSize: style.fontSize, fontWeight: style.fontWeight,
+        };
+      })));
+      assert.deepEqual(styles[0], styles[1]);
+      assert.equal(await addCourse.locator('svg').count(), 1);
+      assert.equal(await addMenu.locator('svg').count(), 1);
+      assert.equal(await page.getByRole('button', { name: 'Provision missing defaults' }).count(), 0);
+      const actions = menuRow.locator('.a-menu-actions button');
+      assert.equal(await actions.count(), 2);
+      const actionBoxes = await Promise.all([0, 1].map(index => actions.nth(index).boundingBox()));
+      assert.ok(actionBoxes[0] && actionBoxes[1]);
+      assert.ok(Math.abs(actionBoxes[0].y - actionBoxes[1].y) < 1,
+        `menu actions stay on one row at ${width}px`);
+      assert.equal(await menuRow.evaluate(element => element.scrollWidth > element.clientWidth), false,
+        `menu row has no horizontal overflow at ${width}px`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
+        `Customer layout has no horizontal overflow at ${width}px`);
     }
 
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByRole('button', { name: 'Add menu to Onboarding fixture Customer' }).click();
+    const menuForm = page.getByRole('form', { name: 'Add menu' });
+    await menuForm.locator('label').filter({ hasText: /^Name/ }).locator('input').fill('admin_created_menu');
+    await menuForm.locator('label').filter({ hasText: /^Existing Customer cart inventory asset ID/ })
+      .locator('input').fill('ASSET-TEST');
+    await menuForm.locator('label').filter({ hasText: /^Aliases, one per line/ }).locator('textarea')
+      .fill('admin_created_alias');
+    await menuForm.getByRole('button', { name: 'Save menu' }).click();
+    const createdMenuRow = page.locator('.a-menu-row').filter({ hasText: 'admin_created_menu' });
+    await createdMenuRow.waitFor();
+    assert.equal((await calls("call => call.method === 'POST' && call.path.endsWith('/customers/CUST-TEST/menus')")).length, 1);
+    assert.deepEqual((await calls("call => call.method === 'POST' && call.path.endsWith('/customers/CUST-TEST/menus')"))[0].body,
+      { name: 'admin_created_menu', type: 'cart', asset_id: 'ASSET-TEST', aliases: ['admin_created_alias'] });
+    const otherCustomer = page.locator('.a-customers > article').filter({ hasText: 'Other fixture Customer' });
+    const otherCustomerMenus = otherCustomer.locator('.a-menu-row');
+    assert.equal(await otherCustomerMenus.count(), 1, 'menu creation does not add an entry to another Customer');
+    await otherCustomerMenus.getByText('other_cart', { exact: true }).waitFor();
+    assert.equal(await otherCustomerMenus.filter({ hasText: 'admin_created_menu' }).count(), 0);
+    await createdMenuRow.getByRole('button', { name: 'Edit' }).click();
+    const editMenuForm = page.getByRole('form', { name: 'Edit menu' });
+    await editMenuForm.getByRole('button', { name: 'Save menu' }).click();
+    await editMenuForm.waitFor({ state: 'detached' });
+    assert.equal((await calls(
+      "call => call.method === 'PATCH' && call.path.endsWith('/customers/CUST-TEST/menus/MENU-CREATED-1')"
+    )).length, 1);
+    assert.deepEqual((await calls(
+      "call => call.method === 'PATCH' && call.path.endsWith('/customers/CUST-TEST/menus/MENU-CREATED-1')"
+    ))[0].body, { name: 'admin_created_menu', aliases: ['admin_created_alias'] });
+    assert.equal(await createdMenuRow.getByRole('button', { name: 'Archive' }).count(), 0);
+    assert.equal(await createdMenuRow.getByRole('button').count(), 2);
+    assert.equal(await page.getByRole('button', { name: /Download QR PNG/ }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: /Download QR SVG/ }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Provision missing defaults' }).count(), 0);
+    if (screenshotDir) {
+      await page.screenshot({ path: path.join(screenshotDir, 'customer-menu-qr-closed.png'), fullPage: true });
+    }
+    await createdMenuRow.getByRole('button', { name: 'View QR Code' }).click();
+    const qrImage = createdMenuRow.getByRole('img', { name: 'QR code for admin_created_menu' });
+    await qrImage.waitFor();
+    await qrImage.evaluate(image => image.decode());
+    const qrDownload = createdMenuRow.getByRole('link', { name: 'Download QR PNG' });
+    assert.equal(await qrDownload.getAttribute('download'), 'MENU-CREATED-1-qr.png');
+    assert.ok((await qrDownload.getAttribute('href')).startsWith('blob:'));
+    assert.equal((await calls("call => call.path.endsWith('/menus/MENU-CREATED-1/qr') && call.search === '?format=png'")).length, 1);
+    if (screenshotDir) {
+      await page.screenshot({ path: path.join(screenshotDir, 'customer-menu-qr-open.png'), fullPage: true });
+    }
+    const [download] = await Promise.all([page.waitForEvent('download'), qrDownload.click()]);
+    assert.equal(download.suggestedFilename(), 'MENU-CREATED-1-qr.png');
+    await createdMenuRow.getByRole('button', { name: 'View QR Code' }).click();
+    await qrImage.waitFor({ state: 'detached' });
+
     await page.getByRole('button', { name: 'Add course to Onboarding fixture Customer' }).click();
     const modal = page.getByRole('dialog');
     await modal.getByText('Onboarding fixture Customer', { exact: true }).waitFor();
@@ -106,7 +194,40 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
 
     await page.locator('.a-sidebar nav').getByRole('button', { name: 'User Management' }).click();
     await page.getByText('admin@fairwayrefresh.com', { exact: true }).first().waitFor();
-    await page.getByText('This is your account. Another Admin must reset its password or change its status.').waitFor();
+    await page.getByText('This is your account. Another Admin must manage its password, status, or deletion.').waitFor();
+    const userDirectory = page.getByRole('region', { name: 'User directory' });
+    await userDirectory.getByRole('heading', { name: 'Global Administrators' }).waitFor();
+    assert.equal(await userDirectory.locator('details').count(), 2, 'one collapsible section exists per Customer');
+    const firstCustomerUsers = userDirectory.locator('details').filter({ hasText: 'CUST-TEST' });
+    const otherCustomerUsers = userDirectory.locator('details').filter({ hasText: 'CUST-OTHER' });
+    await firstCustomerUsers.locator('summary').getByText('Onboarding fixture Customer').waitFor();
+    await firstCustomerUsers.locator('summary').getByText('CUST-TEST', { exact: true }).waitFor();
+    await firstCustomerUsers.getByText('shop.manager@example.test', { exact: true }).waitFor();
+    await firstCustomerUsers.getByText('former.manager@example.test', { exact: true }).waitFor();
+    await firstCustomerUsers.getByText('PROVISIONED · Deactivated').waitFor();
+    await otherCustomerUsers.getByText('orphan-record', { exact: true }).waitFor();
+    await userDirectory.getByRole('heading', { name: 'Unassigned / Orphaned Records' }).waitFor();
+    await userDirectory.getByRole('button', { name: 'unassigned-orphan' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Permanently delete account' }).count(), 0,
+      'the current administrator cannot delete their own account');
+    await page.getByRole('button', { name: 'shop.manager@example.test' }).click();
+    await page.getByRole('button', { name: 'Save access' }).waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'other_cart (Cart)' }).count(), 0,
+      'Customer grouping does not weaken access isolation');
+    if (screenshotDir) {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.screenshot({ path: path.join(screenshotDir, 'user-management-desktop.png'), fullPage: true });
+      await page.setViewportSize({ width: 375, height: 1000 });
+      await page.screenshot({ path: path.join(screenshotDir, 'user-management-mobile.png'), fullPage: true });
+    }
+    for (const width of [375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
+        `User Management has no horizontal overflow at ${width}px`);
+      assert.equal(await userDirectory.evaluate(element => element.scrollWidth > element.clientWidth), false,
+        `User directory has no horizontal overflow at ${width}px`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('button', { name: 'New user' }).click();
     const form = page.getByRole('form', { name: 'Create user' });
     await form.getByText('@fairwayrefresh.com', { exact: true }).waitFor();
@@ -115,18 +236,18 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     await form.locator('label').filter({ hasText: /^Confirm password/ }).locator('input').fill('Mismatched-Secret-000');
     const customer = form.locator('label').filter({ hasText: /^Customer/ }).locator('select');
     await customer.selectOption('CUST-TEST');
-    const cartMenu = form.getByRole('checkbox', { name: 'Onboarding Cart (Cart)' });
+    const cartMenu = form.getByRole('checkbox', { name: 'onboarding_cart (Cart)' });
     const rangeService = form.getByRole('checkbox', { name: 'North Range' });
     await cartMenu.waitFor();
     await rangeService.waitFor();
-    assert.equal(await form.getByRole('checkbox', { name: 'Other Cart (Cart)' }).count(), 0,
+    assert.equal(await form.getByRole('checkbox', { name: 'other_cart (Cart)' }).count(), 0,
       'another Customer menu is not available in this Customer scope');
     assert.equal(await form.getByRole('checkbox', { name: 'Other Range' }).count(), 0,
       'another Customer service is not available in this Customer scope');
     await customer.selectOption('CUST-OTHER');
-    await form.getByRole('checkbox', { name: 'Other Cart (Cart)' }).waitFor();
+    await form.getByRole('checkbox', { name: 'other_cart (Cart)' }).waitFor();
     await form.getByRole('checkbox', { name: 'Other Range' }).waitFor();
-    assert.equal(await form.getByRole('checkbox', { name: 'Onboarding Cart (Cart)' }).count(), 0,
+    assert.equal(await form.getByRole('checkbox', { name: 'onboarding_cart (Cart)' }).count(), 0,
       'the first Customer menu is not available in another Customer scope');
     assert.equal(await form.getByRole('checkbox', { name: 'North Range' }).count(), 0,
       'the first Customer service is not available in another Customer scope');
@@ -176,7 +297,8 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Deactivate account' }).click();
     await page.getByText('pro.shop@fairwayrefresh.com was deactivated and signed out.').waitFor();
-    await page.getByText('PROVISIONED · Deactivated').waitFor();
+    await userDirectory.getByRole('button', { name: 'pro.shop@fairwayrefresh.com' })
+      .getByText('PROVISIONED · Deactivated').waitFor();
     await page.getByRole('button', { name: 'Reactivate account' }).click();
     await page.getByText('pro.shop@fairwayrefresh.com was reactivated.').waitFor();
     assert.deepEqual((await calls("call => call.path === '/api/v1/admin/users/created-1/status'")).map(call => call.body),
@@ -190,6 +312,26 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     await duplicate.locator('label').filter({ hasText: /Admin — global Admin/ }).locator('input').check();
     await duplicate.getByRole('button', { name: 'Create user' }).click();
     await page.getByText('An account with this username already exists.').waitFor();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    page.once('dialog', async dialog => {
+      assert.match(dialog.message(), /pro\.shop@fairwayrefresh\.com/);
+      assert.match(dialog.message(), /cannot be undone/);
+      await dialog.accept();
+    });
+    await page.getByRole('button', { name: 'Permanently delete account' }).click();
+    await page.getByText('pro.shop@fairwayrefresh.com was permanently deleted.').waitFor();
+    assert.equal((await calls("call => call.method === 'DELETE' && call.path.endsWith('/created-1')")).length, 1);
+    assert.equal(await page.getByText('pro.shop@fairwayrefresh.com', { exact: true }).count(), 0);
+
+    await userDirectory.getByRole('button', { name: 'orphan-record' }).click();
+    page.once('dialog', async dialog => {
+      assert.match(dialog.message(), /orphan-record/);
+      assert.match(dialog.message(), /access record/);
+      await dialog.accept();
+    });
+    await page.getByRole('button', { name: 'Permanently delete access record' }).click();
+    await page.getByText('orphan-record was permanently deleted.').waitFor();
+    assert.equal((await calls("call => call.method === 'DELETE' && call.path.endsWith('/orphan-record')")).length, 1);
 
     for (const width of [375, 768]) {
       await page.setViewportSize({ width, height: 1000 });

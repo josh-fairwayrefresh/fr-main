@@ -130,6 +130,20 @@ alias, QR record or public route. If a cart menu is registered, its explicit
 menu grant remains required for inventory access. A service grant does not
 bypass a registered menu's missing grant or archived state.
 
+Firebase Authentication owns sign-in identities and `user_access/{uid}` is
+the single application-entitlement record. Admin user-directory grouping is
+read-only and derives from validated access records plus the authoritative
+Customer list; a grouping hint never grants authorization. Permanent account
+deletion removes only the Firebase Authentication identity and its matching
+`user_access/{uid}` record. Orphan cleanup removes only the remaining access
+record. Preserve Customer-owned staff identities, requests, reports, and all
+other operational history. Require explicit confirmation, reject self-delete
+and protected system Admin deletion, and preserve at least one active global
+Admin. Active global Admin access removal must use the existing Firestore
+transaction boundary for the last-Admin check. Firebase Auth and Firestore
+cannot be changed atomically: report partial failure explicitly and keep the
+remaining directory state visible for normal reconciliation.
+
 The [UX owner](UX_SPECIFICATION.md#customer-menu-register-and-restaurant-menu)
 defines the approved product behavior. Implementation and local verification
 do not establish deployment authorization by themselves. The coordinated

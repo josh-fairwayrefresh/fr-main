@@ -11198,9 +11198,9 @@ The Admin UI calls these backend routes with the current Firebase ID token. It d
   `fairway-admin-00016-fs9`; automated coverage passed. Production authenticated
   retrieval returned `complete: true` with four entries (three provisioned and
   one not provisioned). The CPO accepted the production behavior and the
-  Customer/Course user workflow on 2026-10-13. Orphan-record cleanup is deferred
-  until after the Monarch Bay pilot; no pilot-blocking User Management work
-  remains.
+  Customer/Course user workflow on 2026-10-13. At that release, orphan-record
+  cleanup was deferred until after the Monarch Bay pilot. It is now implemented
+  in the local INC-04 candidate, but is not production-deployed or qualified.
 
 The command routes use the existing per-device `X-Fairway-Device-Key` authentication. COMPLETE transactionally creates one deterministic per-device command correlated to the originating request; poll returns only the exact active, pending, unexpired command, and acknowledgement transactionally rechecks backend-owned expiry while preserving idempotent replay of an already-acknowledged command. The demand-window query requires the repository-controlled composite index in `fairway_webapp/cart_operator_dashboard/firestore.indexes.json`. The backend, dashboard, and index were deployed and validated during Stage B2; FRB-0002 acknowledged an exact correlated COMPLETE and ended its local demand window early.
 

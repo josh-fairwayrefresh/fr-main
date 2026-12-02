@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete; production qualification and CPO acceptance remain outstanding and production release remains separately authorized
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production qualification and CPO acceptance remain outstanding and production release remains separately authorized
 
 ---
 
@@ -68,7 +68,7 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
 | CPO decisions D-008–D-012 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, the complete Device lifecycle, and property-specific Driving Range bay registers |
-| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation and validation are complete; production qualification and CPO acceptance remain outstanding |
+| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production qualification and CPO acceptance remain outstanding |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -778,15 +778,28 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 recommendation to complete B-01, B-02, B-05, and C-01 without application
 changes. These roadmap items are complete. INC-04 is the current increment;
 its implementation and local verification are complete, while production
-qualification and CPO acceptance remain outstanding. Preserve B-05's accepted
+qualification and CPO acceptance remain outstanding. The authorized local
+candidate also includes Customer-grouped Admin User Management and permanent
+Authentication/access-record deletion under the existing identity and
+authorization owners; CAP-04 records its coverage. Preserve B-05's accepted
 normal error handling and its explicit rejection of additional Customer/Course
 interruption-recovery mechanisms.
 
-**INC-04 local validation status:** The backend suite, 113 frontend unit tests,
-two focused browser regressions, and production frontend build passed; the
-build verified all 107 accepted Driving Range assets. This evidence validates
-the local candidate only. B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain
-incomplete pending their applicable production qualification and acceptance.
+**INC-04 local validation status:** The existing backend qualification suite
+and 115 frontend unit tests passed. The locally authorized Admin presentation
+refinement also passed its focused Customer onboarding/menu browser regression
+at 375, 768, and 1440 pixels, including Customer-scoped Add menu/Edit actions,
+inline QR preview and PNG download. The User Management grouping, permission
+editing, active/deactivated/orphan deletion paths, confirmation boundaries
+and responsive layout passed the focused browser regression at 375, 768, and
+1440 pixels; backend tests also cover unauthorized, self, protected Admin,
+active/deactivated/orphan deletion, historical-record preservation, and
+explicit partial failure. The frontend unit suite and complete backend suite
+passed. The production frontend build passed and verified all 107 accepted
+Driving Range assets. This evidence validates the local candidate only. No
+deployment or production mutation was performed.
+B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
+applicable production qualification and acceptance.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or
@@ -900,7 +913,7 @@ The sequence below is the agreed planning baseline, not a separate completion re
 | INC-01 | Development baseline and automatic inventory/menu provisioning | A | A-02–A-04, B-06 |
 | INC-02 | Shared-product quick wins | A | A-05–A-08 |
 | INC-03 | Complete modular capability and Admin provisioning coverage | B | B-01–B-02, B-05, C-01 |
-| INC-04 | Admin Customer-logo and property-specific Driving Range QR-bay configuration, plus capability transferability and isolation qualification on Placeholder Hills | B | B-02–B-04, B-07–B-09, B-11–B-12 |
+| INC-04 | Admin Customer-logo and property-specific Driving Range QR-bay configuration, approved User Management lifecycle refinement, plus capability transferability and isolation qualification on Placeholder Hills | B | B-02–B-04, B-07–B-09, B-11–B-12; CAP-04 |
 | INC-05 | Autonomous device lifecycle administration, provisioning and firmware deployment, staged where justified | B | D-010–D-011, B-10, C-03–C-05 |
 | INC-06 | Second-Customer technical qualification and CPO acceptance | B | B-13–B-14, C-13 |
 | Subsequent increments | Shared software modularity, firmware architecture and reliability, infrastructure scalability and operational recovery | C | C-02, C-06–C-12, C-14–C-17 |

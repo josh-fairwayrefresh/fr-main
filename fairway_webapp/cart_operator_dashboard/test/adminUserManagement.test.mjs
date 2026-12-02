@@ -12,7 +12,7 @@ test('User Management loads the complete backend directory whenever the section 
   assert.match(userManagementSource, /useEffect\(\(\) => \{ void loadUsers\(\); \}, \[user, apiBaseUrl\]\)/);
   assert.match(userManagementSource, /adminRequest\(user, apiBaseUrl, '\/api\/v1\/admin\/users'\)/);
   assert.match(userManagementSource, /!result\.complete \|\| result\.next_page_token/);
-  assert.match(userManagementSource, /loadState === 'ready' && users\.map/);
+  assert.match(userManagementSource, /loadState === 'ready' && <>/);
   assert.doesNotMatch(userManagementSource, /Load more users/);
 });
 
@@ -41,6 +41,25 @@ test('successful explicit access save refreshes the unified directory', () => {
   assert.match(userManagementSource, /method: 'PUT'/);
   assert.match(userManagementSource, /if \(await loadUsers\(\)\)/);
   assert.match(userManagementSource, /Authorization settings saved and directory refreshed/);
+});
+
+test('User Management groups validated global and Customer access without changing grants', () => {
+  assert.match(userManagementSource, /item\.status !== 'ORPHANED RECORD' && item\.disabled !== true &&\s*item\.authorization\?\.admin === true/);
+  assert.match(userManagementSource, /byCustomer\.has\(item\.customer_id\)/);
+  assert.match(userManagementSource, /Global Administrators/);
+  assert.match(userManagementSource, /Unassigned \/ Orphaned Records/);
+  assert.match(userManagementSource, /customer\.customer_name/);
+  assert.match(userManagementSource, /customer\.customer_id/);
+  assert.match(userManagementSource, /<details[\s\S]*className="a-user-group"[\s\S]*open/);
+});
+
+test('permanent deletion requires account confirmation and preserves self and last-Admin protections', () => {
+  assert.match(userManagementSource, /window\.confirm\(message\)/);
+  assert.match(userManagementSource, /method: 'DELETE'/);
+  assert.match(userManagementSource, /if \(!selectedUser \|\| isSelf\) return/);
+  assert.match(userManagementSource, /selectedIsLastActiveAdmin/);
+  assert.match(userManagementSource, /Permanently delete the orphaned access record/);
+  assert.match(userManagementSource, /[Hh]istorical operational records and Customer data will be preserved/);
 });
 
 test('Device detail supports locating an inventory record and recovering its credential', () => {
