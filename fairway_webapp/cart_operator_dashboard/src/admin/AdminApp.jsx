@@ -193,13 +193,19 @@ function CustomerModal({ user, apiBaseUrl, customer, course, close, refresh }) {
 function CustomersView({ user, apiBaseUrl, customers, refresh }) {
   const [editor, setEditor] = useState(null);
   const [rangeEditor, setRangeEditor] = useState(null);
+  const [menuEditor, setMenuEditor] = useState(null);
   return <section className="a-view">
     <PageHeading eyebrow="ACCOUNT STRUCTURE" title="Customers & Courses" id="customers-title"><button className="a-primary" type="button" onClick={() => setEditor({ customer: null, course: null })}><Plus size={16} />Add customer</button></PageHeading>
     <div className="a-customers">{customers.map(customer => <article key={customer.customer_id}>
-      <header><div><span>{customer.customer_id}</span><h3>{customer.customer_name}</h3><p>{valueOrStatus(customer.comments, customer.field_status?.comments)}</p><FieldStatus status={customer.field_status?.comments} /></div><div><button type="button" className="a-add-course" onClick={() => setEditor({ customer, course: {} })} aria-label={`Add course to ${customer.customer_name}`}><Plus size={16} aria-hidden="true" />Add course</button><button className="a-icon" type="button" onClick={() => setEditor({ customer, course: null })} aria-label={`Edit ${customer.customer_name}`}><Wrench size={16} /></button></div></header>
-      <CustomerMenus user={user} apiBaseUrl={apiBaseUrl} customer={customer} />
+      <header><div><span>{customer.customer_id}</span><h3>{customer.customer_name}</h3><p>{valueOrStatus(customer.comments, customer.field_status?.comments)}</p><FieldStatus status={customer.field_status?.comments} /></div><div className="a-customer-header-actions"><div className="a-customer-create-actions">
+        <button type="button" className="a-customer-action" onClick={() => setEditor({ customer, course: {} })} aria-label={`Add course to ${customer.customer_name}`}><Plus size={16} aria-hidden="true" />Add course</button>
+        <button type="button" className="a-customer-action" onClick={() => setMenuEditor({ customer_id: customer.customer_id, editing: { name: '', type: 'cart', asset_id: '', aliases: '' } })} aria-label={`Add menu to ${customer.customer_name}`}><Plus size={16} aria-hidden="true" />Add menu</button>
+      </div><button className="a-icon" type="button" onClick={() => setEditor({ customer, course: null })} aria-label={`Edit ${customer.customer_name}`}><Wrench size={16} /></button></div></header>
+      <CustomerMenus user={user} apiBaseUrl={apiBaseUrl} customer={customer}
+        editing={menuEditor?.customer_id === customer.customer_id ? menuEditor.editing : null}
+        onEditingChange={editing => setMenuEditor(editing ? { customer_id: customer.customer_id, editing } : null)} />
       <CustomerStaff user={user} apiBaseUrl={apiBaseUrl} customer={customer} />
-      <div className="a-courses">{(customer.courses || []).map(course => <div className="a-course-row" key={course.course_id}>
+      <div className="a-courses"><h4>Courses</h4>{(customer.courses || []).map(course => <div className="a-course-row" key={course.course_id}>
         <button type="button" className="a-course-edit" onClick={() => setEditor({ customer, course })}><MapPin size={17} /><span><strong>{course.course_name}</strong><small>{course.course_id} · {valueOrStatus(course.timezone, course.field_status?.timezone)}</small><small>Operation: {courseOperationLabel(courseOperation(course).kind)}</small><small>Location: {course.course_location ? `${course.course_location.label} (${course.course_location.latitude}, ${course.course_location.longitude})` : 'Not set'}</small><small>Comments: {valueOrStatus(course.comments, course.field_status?.comments)}</small></span><ChevronRight size={16} /></button>
         {courseOperation(course).kind === 'driving_range' && <button className="a-course-open-cart" type="button" aria-label={`Configure QR bays and signs for ${course.course_name}`} onClick={() => setRangeEditor({ customer, course })}><QrCode size={15} />QR bays &amp; signs</button>}
         <button className="a-course-open-cart" type="button" onClick={() => { const query = new URLSearchParams({ customer_id: customer.customer_id, course_id: course.course_id }); window.location.assign(`/?${query}`); }}>Open Cart UI <ArrowUpRight size={15} /></button>

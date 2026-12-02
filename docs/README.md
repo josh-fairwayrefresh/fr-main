@@ -105,13 +105,18 @@ cache policies. The CPO confirmed Placeholder Hills identity on the Cart
 Inventory Dashboard; neutral PWA metadata, the production design-review route,
 and existing public menu behavior were verified. INC-03 was formally accepted
 by the CPO and completed without application changes; B-01, B-02, B-05 and
-C-01 are complete. INC-04 implementation and local validation are complete:
-the backend suite, 113 frontend unit tests, two focused browser regressions and
-production frontend build passed, with all 107 accepted Driving Range assets
-verified. Production qualification and CPO acceptance remain outstanding; no
-production deployment or production mutation has been performed. The approved
-property-specific Driving Range bay-count and
-sign-generation requirement is recorded as
+C-01 are complete. INC-04 implementation and local validation are complete.
+The locally authorized Admin candidate includes Customer logo and configurable
+Driving Range bay provisioning, the Customers & Courses presentation
+refinement, and Customer-grouped User Management with permanent Auth/access
+deletion. The complete backend and frontend unit suites passed; focused Admin
+browser validation passed at 375, 768 and 1440 pixels, covering Customer menu
+controls, QR preview/download, user grouping, permission editing, deletion
+confirmations and responsive layout. The production frontend build verified
+all 107 accepted Driving Range assets. This is local evidence only: production
+qualification and CPO acceptance remain outstanding, and no deployment or
+production mutation was performed. The approved property-specific Driving
+Range bay-count and sign-generation requirement is recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).
 See the
 [accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done),

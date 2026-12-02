@@ -441,7 +441,13 @@ The current implementation and deployment status are owned by
   Each row is identified as **PROVISIONED**, **NOT PROVISIONED**,
   **CONFIGURATION ERROR**, or **ORPHANED RECORD**. An Authentication user
   without valid access remains unprivileged; an orphaned access record is
-  shown but is not automatically repaired or deleted.
+  shown without being automatically repaired.
+- The directory groups validated global Administrators separately, then
+  groups users by their identifiable Customer association and places records
+  without a current Customer association under **Unassigned / Orphaned
+  Records**. Customer groups are collapsible and display both Customer ID and
+  name. Deactivated users and orphaned access records remain in their
+  associated Customer group; grouping does not grant access.
 - Only an explicit administrator **Save** action may provision or change
   access for an existing Authentication user. A successful Save refreshes the
   unified directory. If complete retrieval fails, User Management shows an
@@ -456,10 +462,19 @@ The current implementation and deployment status are owned by
   the [release record](DEPLOYMENT_GUIDE.md#customer-onboarding--administration-increment-2-production-release-2026-11-12)). Admins cannot reset or deactivate their own or a protected
   system-administrator account, or deactivate the last active Admin. There
   are no email invitations or self-service recovery.
+- A global Admin can permanently delete another Authentication account and
+  its `user_access/{uid}` record, or delete an orphaned access record alone.
+  Deletion requires explicit confirmation naming the account. The Admin UI
+  prevents self-deletion and deletion of the last active global Admin; the
+  backend enforces these protections and rejects protected system Admin
+  deletion. Deletion does not remove operational staff identities, requests,
+  reports, Customer data, or other historical records. If cross-service
+  deletion is incomplete, the UI reports the failure and the directory
+  reconciliation exposes the remaining state; no success is implied.
 - The CPO accepted production User Management reconciliation and the
-  Customer/Course user-access workflow on 2026-10-13. Deleting an
-  Authentication identity may leave its Firestore access record visible as
-  **ORPHANED RECORD**; cleanup is deferred until after the Monarch Bay pilot.
+  Customer/Course user-access workflow on 2026-10-13. Permanent deletion and
+  Customer-grouped presentation are part of the current INC-04 local
+  implementation candidate and are not production-qualified.
 - Course assignment is the shared entitlement for Cart Operations and
    Inventory. Inventory has no separate membership or user class. An assigned
    user can view, add, edit, move and archive products for
@@ -1256,10 +1271,22 @@ production evidence.
   existing Customer cart asset; the first Cart asset uses `cart_menu`, and
   additional Cart assets use `cart_menu_{asset_id}` to preserve Customer-scoped
   name and URL uniqueness. These defaults create no inventory products and
-  copy no other Customer's data. An Admin reconciliation action adds only
-  missing defaults and does not change existing inventory, menu identity,
-  aliases or access grants. Customer users still require explicit Admin-managed
-  menu or service grants.
+  copy no other Customer's data. Automatic provisioning and the existing
+  idempotent Admin reconciliation capability add only missing defaults and do
+  not change existing inventory, menu identity, aliases or access grants. The
+  reconciliation capability remains available through its existing underlying
+  path; the standalone **Provision missing defaults** control is not exposed in
+  the Admin UI. Customer users still require explicit Admin-managed menu or
+  service grants.
+- In Admin **Customers & Courses**, each Customer header places **Add menu**
+  immediately below **Add course**. The Customer menu list exposes **Edit** and
+  **View QR Code** for each active entry. Viewing a QR displays the PNG inline
+  with a **Download QR PNG** link directly below it. Standalone PNG/SVG download
+  buttons and the **Archive** button are not exposed in the menu list. The
+  existing archive state, API behavior, permanent identity, URLs, aliases and
+  historical records remain preserved; no archive restoration workflow is
+  introduced. This is the locally validated Admin presentation refinement;
+  production release and qualification remain separately controlled.
 - Empty and partially configured Customer states are valid. The CPO owns
   Customer-specific content population and decides when to commence operations.
   Technical provisioning status reports only the existence or integrity of
@@ -1290,12 +1317,15 @@ production evidence.
   stock quantities, sales, shifts, audits or close-out. Restaurant edits do
   not mutate cart data. Public restaurant pages include only active On Menu
   products; omitted descriptions or prices are not invented.
-- Global Admin creates/archives register entries and manages names and URL
-  aliases. Existing Customer users are granted one or more menu dashboards
-  through explicit menu checkboxes in User Management. A cart-menu checkbox
-  grants full use of its existing inventory system; a restaurant checkbox
-  grants the restaurant dashboard. Global Admin retains global access. Email
-  names such as a Customer's `_cart` or `_fnb` account are not authorization.
+- Global Admin creates and edits register entries and manages names and URL
+  aliases. Archive state and its existing backend behavior remain preserved,
+  but the Admin UI does not expose an archive action until a restoration
+  workflow is established. Existing Customer users are granted one or more
+  menu dashboards through explicit menu checkboxes in User Management. A
+  cart-menu checkbox grants full use of its existing inventory system; a
+  restaurant checkbox grants the restaurant dashboard. Global Admin retains
+  global access. Email names such as a Customer's `_cart` or `_fnb` account are
+  not authorization.
 - Customer-owned service-asset checkboxes preserve existing request/service
   access boundaries separately from menu grants. No automatic all-services
   entitlement is inferred from Customer membership. Existing cart access is

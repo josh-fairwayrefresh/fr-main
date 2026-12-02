@@ -138,6 +138,16 @@ function createAdminUserApi(
       return user;
     },
     listUsers: async () => ({ users: authUsers, pageToken: undefined }),
+    deleteUser: async (uid) => {
+      const index = authUsers.findIndex((item) => item.uid === uid);
+      if (index < 0) {
+        const error = new Error('User not found');
+        error.code = 'auth/user-not-found';
+        throw error;
+      }
+      authUsers.splice(index, 1);
+      return { uid };
+    },
     ...authOverrides,
   };
   const { fairwayAdmin } = createFairwayHandlers(db, {
@@ -1056,7 +1066,7 @@ test('device-SIM CSV includes fleet mapping and excludes all credential data', a
   assert.strictEqual(res.body.includes('secret-digest'), false);
 });
 
-test('CORS advertises GET, POST, PUT, and PATCH for admin browser clients', async () => {
+test('CORS advertises device methods and Admin DELETE for browser clients', async () => {
   const db = new FakeFirestore();
   const res = createResponse();
   await createFairwayHandlers(db).fairwayButtonReceiver(createRequest({ method: 'OPTIONS', path: '/' }), res);
@@ -1069,6 +1079,7 @@ test('CORS advertises GET, POST, PUT, and PATCH for admin browser clients', asyn
     method: 'OPTIONS',
     path: '/api/v1/admin/devices',
   }), adminRes);
+  assert.match(adminRes.headers['Access-Control-Allow-Methods'], /DELETE/);
   assert.doesNotMatch(adminRes.headers['Access-Control-Allow-Headers'], /Idempotency-Key/);
 });
 
@@ -1122,6 +1133,149 @@ test('Admin User Management reconciles provisioned, unprovisioned, malformed, an
   assert.strictEqual(users.get('orphan-malformed-uid').status, 'ORPHANED RECORD');
   assert.strictEqual(users.get('orphan-malformed-uid').access_record_valid, false);
   assert.deepStrictEqual([...db._docs.entries()], before);
+});
+
+test('Admin User Management deletes active, deactivated, and orphaned accounts without deleting history', async () => {
+  const db = new FakeFirestore();
+  await seedHierarchy(db);
+  const adminAccess = { schema_version: 2, admin: true, customer_id: null, course_ids: [] };
+  const customerAccess = { schema_version: 2, admin: false, customer_id: 'CUST-0001', course_ids: [] };
+  await db.collection('user_access').doc('staff-uid').set(adminAccess);
+  await db.collection('user_access').doc('active-uid').set(customerAccess);
+  await db.collection('user_access').doc('deactivated-uid').set(customerAccess);
+  await db.collection('user_access').doc('orphan-uid').set(customerAccess);
+  const historyRef = db.collection('customers').doc('CUST-0001')
+    .collection('requests').doc('historical-request');
+  await historyRef.set({ customer_id: 'CUST-0001', request_id: 'historical-request' });
+  const authUsers = [
+    { uid: 'staff-uid', email: 'admin@example.test', disabled: false },
+    { uid: 'active-uid', email: 'active@example.test', disabled: false },
+    { uid: 'deactivated-uid', email: 'deactivated@example.test', disabled: true },
+  ];
+  const request = createAdminUserApi(db, authUsers);
+
+  for (const uid of ['active-uid', 'deactivated-uid', 'orphan-uid']) {
+    // eslint-disable-next-line no-await-in-loop
+    const response = await request({ method: 'DELETE', path: `/api/v1/admin/users/${uid}` });
+    assert.strictEqual(response.statusCode, 200);
+    assert.strictEqual(response.body.deleted, true);
+    assert.strictEqual(authUsers.some((item) => item.uid === uid), false);
+    // eslint-disable-next-line no-await-in-loop
+    assert.strictEqual((await db.collection('user_access').doc(uid).get()).exists, false);
+  }
+  assert.strictEqual((await historyRef.get()).exists, true);
+  assert.strictEqual((await db.collection('customers').doc('CUST-0001').get()).exists, true);
+});
+
+test('Admin User Management blocks self-deletion, unauthorized deletion, and protected Admin deletion', async () => {
+  const db = new FakeFirestore();
+  await seedHierarchy(db);
+  await db.collection('user_access').doc('staff-uid').set({
+    schema_version: 2, admin: true, customer_id: null, course_ids: [],
+  });
+  await db.collection('user_access').doc('customer-uid').set({
+    schema_version: 2, admin: false, customer_id: 'CUST-0001', course_ids: [],
+  });
+  await db.collection('user_access').doc('protected-uid').set({
+    schema_version: 2, admin: true, customer_id: null, course_ids: [],
+  });
+  const request = createAdminUserApi(db, [
+    { uid: 'staff-uid', email: 'admin@example.test', disabled: false },
+    { uid: 'customer-uid', email: 'customer@example.test', disabled: false },
+    { uid: 'protected-uid', email: 'protected@example.test', disabled: false },
+  ], ['protected-uid']);
+
+  const self = await request({ method: 'DELETE', path: '/api/v1/admin/users/staff-uid' });
+  assert.strictEqual(self.statusCode, 409);
+  assert.strictEqual(self.body.error, 'cannot_modify_own_account');
+
+  const unauthorized = await request({
+    method: 'DELETE',
+    path: '/api/v1/admin/users/staff-uid',
+    token: 'customer-token',
+  });
+  assert.strictEqual(unauthorized.statusCode, 403);
+
+  const protectedAdmin = await request({
+    method: 'DELETE',
+    path: '/api/v1/admin/users/protected-uid',
+  });
+  assert.strictEqual(protectedAdmin.statusCode, 403);
+  assert.ok((await db.collection('user_access').doc('staff-uid').get()).exists);
+});
+
+test('Admin User Management preserves an active Admin when another global Admin is deleted', async () => {
+  const db = new FakeFirestore();
+  await seedHierarchy(db);
+  const adminAccess = { schema_version: 2, admin: true, customer_id: null, course_ids: [] };
+  await db.collection('user_access').doc('staff-uid').set(adminAccess);
+  await db.collection('user_access').doc('second-admin-uid').set(adminAccess);
+  const authUsers = [
+    { uid: 'staff-uid', email: 'admin@example.test', disabled: false },
+    { uid: 'second-admin-uid', email: 'second@example.test', disabled: false },
+  ];
+  const request = createAdminUserApi(db, authUsers);
+
+  const response = await request({
+    method: 'DELETE',
+    path: '/api/v1/admin/users/second-admin-uid',
+  });
+  assert.strictEqual(response.statusCode, 200);
+  assert.deepStrictEqual(authUsers.map((item) => item.uid), ['staff-uid']);
+  assert.ok((await db.collection('user_access').doc('staff-uid').get()).exists);
+  assert.strictEqual((await db.collection('user_access').doc('second-admin-uid').get()).exists, false);
+});
+
+test('Admin User Management denies deletion of the last active global Admin', async () => {
+  const db = new FakeFirestore();
+  await seedHierarchy(db);
+  const adminAccess = { schema_version: 2, admin: true, customer_id: null, course_ids: [] };
+  await db.collection('user_access').doc('staff-uid').set(adminAccess);
+  await db.collection('user_access').doc('last-active-admin').set(adminAccess);
+  const authUsers = [
+    { uid: 'last-active-admin', email: 'last@example.test', disabled: false },
+  ];
+  const request = createAdminUserApi(db, authUsers);
+
+  const response = await request({
+    method: 'DELETE',
+    path: '/api/v1/admin/users/last-active-admin',
+  });
+  assert.strictEqual(response.statusCode, 409);
+  assert.strictEqual(response.body.error, 'last_admin_required');
+  assert.strictEqual(authUsers.some((item) => item.uid === 'last-active-admin'), true);
+  assert.ok((await db.collection('user_access').doc('last-active-admin').get()).exists);
+});
+
+test('Admin User Management reports incomplete global Admin deletion when Auth deletion fails', async () => {
+  const db = new FakeFirestore();
+  await seedHierarchy(db);
+  const adminAccess = { schema_version: 2, admin: true, customer_id: null, course_ids: [] };
+  await db.collection('user_access').doc('staff-uid').set(adminAccess);
+  await db.collection('user_access').doc('second-admin-uid').set(adminAccess);
+  const authUsers = [
+    { uid: 'staff-uid', email: 'admin@example.test', disabled: false },
+    { uid: 'second-admin-uid', email: 'second@example.test', disabled: false },
+  ];
+  const request = createAdminUserApi(db, authUsers, [], {
+    deleteUser: async () => {
+      const error = new Error('simulated Auth deletion failure');
+      error.code = 'auth/internal-error';
+      throw error;
+    },
+  });
+
+  const response = await request({
+    method: 'DELETE',
+    path: '/api/v1/admin/users/second-admin-uid',
+  });
+  assert.strictEqual(response.statusCode, 500);
+  assert.strictEqual(response.body.error, 'user_deletion_incomplete');
+  assert.strictEqual(response.body.authentication_deleted, false);
+  assert.strictEqual(response.body.access_record_deleted, true);
+  assert.strictEqual(authUsers.some((item) => item.uid === 'second-admin-uid'), true);
+  assert.strictEqual((await db.collection('user_access').doc('second-admin-uid').get()).exists, false);
+  assert.ok((await db.collection('user_access').doc('staff-uid').get()).exists);
 });
 
 test('Admin User Management enumerates every Firebase Auth page before returning success', async () => {

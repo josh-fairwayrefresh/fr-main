@@ -574,6 +574,7 @@ function createFairwayHandlers(db, {
             email: user.email || null,
             display_name: user.displayName || null,
             disabled: user.disabled === true,
+            customer_id: null,
             status: 'NOT PROVISIONED',
             access_record_present: false,
             access_record_valid: null,
@@ -593,6 +594,9 @@ function createFairwayHandlers(db, {
           email: user.email || null,
           display_name: user.displayName || null,
           disabled: user.disabled === true,
+          customer_id: typeof accessRecord.get('customer_id') === 'string'
+            ? accessRecord.get('customer_id')
+            : null,
           status: authorization ? 'PROVISIONED' : 'CONFIGURATION ERROR',
           access_record_present: true,
           access_record_valid: Boolean(authorization),
@@ -612,6 +616,9 @@ function createFairwayHandlers(db, {
           email: null,
           display_name: null,
           disabled: null,
+          customer_id: typeof accessRecord.get('customer_id') === 'string'
+            ? accessRecord.get('customer_id')
+            : null,
           status: 'ORPHANED RECORD',
           access_record_present: true,
           access_record_valid: Boolean(authorization),
@@ -960,6 +967,103 @@ function createFairwayHandlers(db, {
       }
     }
     return res.status(200).json({ uid, disabled });
+  }
+
+  async function deleteAdminUser(req, res, actingAdmin, uid) {
+    if (uid === actingAdmin.uid) return res.status(409).json({ error: 'cannot_modify_own_account' });
+    if (protectedSystemAdminUids.includes(uid)) {
+      return res.status(403).json({ error: 'protected_system_admin' });
+    }
+
+    let authUser;
+    try {
+      authUser = await getAuthUserOrNull(uid);
+    } catch (error) {
+      return sendAuthServiceError(res, error, 'deletion');
+    }
+
+    const accessRef = db.collection('user_access').doc(uid);
+    const accessSnapshot = await accessRef.get();
+    if (!authUser && !accessSnapshot.exists) {
+      return res.status(404).json({ error: 'user_not_found' });
+    }
+
+    let authenticationDeleted = false;
+    let accessRecordDeleted = false;
+    const activeGlobalAdmin = authUser && !authUser.disabled &&
+      normalizeAccessRecord(accessSnapshot.data())?.admin === true;
+
+    if (activeGlobalAdmin) {
+      try {
+        const activeAuthUsers = await listActiveAuthUids();
+        await db.runTransaction(async (transaction) => {
+          const records = await transaction.get(db.collection('user_access'));
+          const activeAdmins = records.docs.filter((doc) => (
+            activeAuthUsers.has(doc.id) &&
+            normalizeAccessRecord(doc.data())?.admin === true
+          )).length;
+          if (activeAdmins <= 1) {
+            const error = new Error('At least one active Admin must remain');
+            error.code = 'last_admin_required';
+            throw error;
+          }
+          transaction.delete(accessRef);
+        });
+        accessRecordDeleted = true;
+      } catch (error) {
+        if (error.code === 'last_admin_required') {
+          return res.status(409).json({ error: 'last_admin_required' });
+        }
+        console.error(`Admin global user access deletion failed; ${error.code || 'unclassified'}`);
+        return res.status(500).json({ error: 'user_deletion_failed' });
+      }
+    }
+
+    if (authUser) {
+      try {
+        await authClient().deleteUser(uid);
+        authenticationDeleted = true;
+      } catch (error) {
+        if (error.code === 'auth/user-not-found') {
+          authenticationDeleted = true;
+        } else {
+          if (accessRecordDeleted) {
+            console.error(`Admin user deletion incomplete; Authentication identity remains after access removal; ${error.code || 'unclassified'}`);
+            return res.status(500).json({
+              error: 'user_deletion_incomplete',
+              uid,
+              authentication_deleted: false,
+              access_record_deleted: true,
+            });
+          }
+          return sendAuthServiceError(res, error, 'deletion');
+        }
+      }
+    }
+
+    if (accessSnapshot.exists) {
+      if (!accessRecordDeleted) {
+        try {
+          await accessRef.delete();
+          accessRecordDeleted = true;
+        } catch (error) {
+          console.error(`Admin user access deletion failed; ${error.code || 'unclassified'}`);
+          return res.status(500).json({
+            error: 'user_deletion_incomplete',
+            uid,
+            authentication_deleted: authenticationDeleted,
+            access_record_deleted: false,
+          });
+        }
+      }
+    }
+
+    return res.status(200).json({
+      uid,
+      deleted: true,
+      authentication_deleted: authenticationDeleted,
+      access_record_deleted: accessRecordDeleted,
+    });
   }
 
   async function getOperatorBootstrap(req, res) {
@@ -1750,6 +1854,10 @@ function createFairwayHandlers(db, {
       const userStatusMatch = path.match(/^\/api\/v1\/admin\/users\/([^/]+)\/status$/);
       if (req.method === 'PUT' && userStatusMatch) {
         return await setAdminUserStatus(req, res, admin, decodeURIComponent(userStatusMatch[1]));
+      }
+      const userDeleteMatch = path.match(/^\/api\/v1\/admin\/users\/([^/]+)$/);
+      if (req.method === 'DELETE' && userDeleteMatch) {
+        return await deleteAdminUser(req, res, admin, decodeURIComponent(userDeleteMatch[1]));
       }
       if (req.method === 'GET' && path === '/api/v1/admin/fleet') {
         return await listAdminFleet(req, res);

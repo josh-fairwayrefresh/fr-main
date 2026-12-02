@@ -17,9 +17,11 @@ const USER_ERROR_MESSAGES = {
   schema3_update_required: 'This Customer uses explicit menu and service grants. Legacy Course authorization cannot be saved.',
   admin_scope_must_be_global: 'Admin access is global and cannot be limited to a Customer.',
   user_not_found: 'This account no longer exists. Refresh the directory.',
-  cannot_modify_own_account: 'You cannot reset your own password or deactivate your own account here.',
-  protected_system_admin: 'This protected system Admin cannot be changed here.',
+  cannot_modify_own_account: 'You cannot reset your own password, change your status, or delete your own account here.',
   last_admin_required: 'At least one active Admin must remain.',
+  protected_system_admin: 'This protected system Admin cannot be changed here.',
+  user_deletion_incomplete: 'The account deletion did not finish. Refresh the directory to verify which records remain before retrying.',
+  user_deletion_failed: 'The account could not be deleted. Retry shortly.',
   user_creation_failed: 'The account could not be created. No account was left behind; try again.',
   user_creation_incomplete: 'The account was created but its access could not be saved. It remains deactivated; contact engineering before retrying.',
   user_activation_incomplete: 'The account and its access were saved, but activation failed. It remains deactivated; use Reactivate to finish.',
@@ -57,6 +59,31 @@ function recordSummary(user) {
   }
   if (user.status === 'NOT PROVISIONED') return 'No access record';
   return authorizationSummary(user.authorization);
+}
+
+function UserDirectoryRows({ users, selectedUid, mode, selectUser, statusClass }) {
+  return users.map((item) => <button
+    type="button"
+    key={item.uid}
+    className={`a-user-row${mode === 'edit' && selectedUid === item.uid ? ' active' : ''}`}
+    onClick={() => selectUser(item.uid)}
+  >
+    <UserRound size={17} />
+    <span>
+      <strong>{item.email || item.uid}</strong>
+      <small className={statusClass(item.status)}>{item.status}{item.disabled ? ' · Deactivated' : ''}</small>
+      <small>{recordSummary(item)}</small>
+    </span>
+  </button>);
+}
+
+function DirectoryGroup({ title, users, selectedUid, mode, selectUser, statusClass }) {
+  return <section className="a-user-group">
+    <h4>{title}<span>{users.length}</span></h4>
+    <UserDirectoryRows users={users} selectedUid={selectedUid} mode={mode}
+      selectUser={selectUser} statusClass={statusClass} />
+    {users.length === 0 && <p className="a-user-group-empty">None</p>}
+  </section>;
 }
 
 function AccessFields({ customers, menus, admin, setAdmin, customerId, setCustomerId, menuIds, setMenuIds, serviceIds, setServiceIds }) {
@@ -130,6 +157,32 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
 
   const selectedUser = users.find((item) => item.uid === selectedUid) || null;
   const isSelf = Boolean(selectedUser && user?.uid && selectedUser.uid === user.uid);
+  const activeAdminCount = users.filter((item) => (
+    item.status !== 'ORPHANED RECORD' && item.disabled !== true &&
+    item.authorization?.admin === true
+  )).length;
+  const userGroups = useMemo(() => {
+    const byCustomer = new Map((customers || []).map((customer) => [
+      customer.customer_id,
+      { customer, users: [] },
+    ]));
+    const globalAdmins = [];
+    const unassigned = [];
+    for (const item of users) {
+      if (item.status !== 'ORPHANED RECORD' && item.authorization?.admin === true) {
+        globalAdmins.push(item);
+      } else if (item.customer_id && byCustomer.has(item.customer_id)) {
+        byCustomer.get(item.customer_id).users.push(item);
+      } else {
+        unassigned.push(item);
+      }
+    }
+    return {
+      globalAdmins,
+      customers: [...byCustomer.values()],
+      unassigned,
+    };
+  }, [customers, users]);
 
   function clearPasswords() {
     setPassword('');
@@ -343,7 +396,41 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
     );
   }
 
+  async function deleteSelectedUser() {
+    if (!selectedUser || isSelf) return;
+    const account = selectedUser.email || selectedUser.uid;
+    const orphan = selectedUser.status === 'ORPHANED RECORD';
+    const message = orphan
+      ? `Permanently delete the orphaned access record for ${account}? This cannot be undone. Historical operational records and Customer data will be preserved.`
+      : `Permanently delete ${account} and its Firebase Authentication identity and access record? This cannot be undone. Historical operational records and Customer data will be preserved.`;
+    if (!window.confirm(message)) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await adminRequest(
+        user,
+        apiBaseUrl,
+        `/api/v1/admin/users/${encodeURIComponent(selectedUser.uid)}`,
+        { method: 'DELETE' }
+      );
+      clearPasswords();
+      if (await loadUsers('')) {
+        setNotice(`${account} was permanently deleted.`);
+      } else {
+        setError('The account was deleted, but the directory could not be refreshed. Retry to confirm current state.');
+      }
+    } catch (deleteError) {
+      setError(userErrorMessage(deleteError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const isOrphan = selectedUser?.status === 'ORPHANED RECORD';
+  const selectedIsLastActiveAdmin = selectedUser?.status !== 'ORPHANED RECORD' &&
+    selectedUser?.disabled !== true &&
+    selectedUser?.authorization?.admin === true && activeAdminCount <= 1;
   const legacyAccess = mode === 'edit' && !admin && (
     selectedUser?.authorization?.schema_version === 2 ||
     (!selectedUser?.authorization?.schema_version && Array.isArray(selectedUser?.authorization?.course_ids))
@@ -390,8 +477,8 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
     {legacyAccess && <div className="a-notice a-error" role="alert">This account has legacy Course access. Its existing grants must be migrated before editing; they will not be replaced with empty grants.</div>}
     {notice && <div className="a-notice a-success" role="status">{notice}</div>}
     <div className="a-user-management">
-      <section className="a-user-list" aria-label="Firebase Authentication users" aria-busy={loading}>
-        <h3>Authentication users</h3>
+      <section className="a-user-list" aria-label="User directory" aria-busy={loading}>
+        <h3>User directory</h3>
         {loadState === 'loading' && <p className="a-empty" role="status">Loading complete user directory…</p>}
         {loadState === 'error' && <button
           type="button"
@@ -399,20 +486,22 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
           onClick={() => { void loadUsers(); }}
           disabled={loading}
         >Retry loading users</button>}
-        {loadState === 'ready' && users.map((item) => <button
-          type="button"
-          key={item.uid}
-          className={mode === 'edit' && selectedUid === item.uid ? 'active' : ''}
-          onClick={() => selectUser(item.uid)}
-        >
-          <UserRound size={17} />
-          <span>
-            <strong>{item.email || item.uid}</strong>
-            <small className={statusClass(item.status)}>{item.status}{item.disabled ? ' · Deactivated' : ''}</small>
-            <small>{recordSummary(item)}</small>
-          </span>
-        </button>)}
-        {loadState === 'ready' && users.length === 0 && <p className="a-empty">No Authentication users found.</p>}
+        {loadState === 'ready' && <>
+          <DirectoryGroup title="Global Administrators" users={userGroups.globalAdmins}
+            selectedUid={selectedUid} mode={mode} selectUser={selectUser} statusClass={statusClass} />
+          {userGroups.customers.map(({ customer, users: customerUsers }) => <details
+            className="a-user-group" key={customer.customer_id} open
+          >
+            <summary>{customer.customer_name} <small>{customer.customer_id}</small>
+              <span>{customerUsers.length}</span></summary>
+            <UserDirectoryRows users={customerUsers} selectedUid={selectedUid} mode={mode}
+              selectUser={selectUser} statusClass={statusClass} />
+            {customerUsers.length === 0 && <p className="a-user-group-empty">No users associated with this Customer.</p>}
+          </details>)}
+          <DirectoryGroup title="Unassigned / Orphaned Records" users={userGroups.unassigned}
+            selectedUid={selectedUid} mode={mode} selectUser={selectUser} statusClass={statusClass} />
+        </>}
+        {loadState === 'ready' && users.length === 0 && <p className="a-empty">No users or access records found.</p>}
       </section>
       {mode === 'create' && <form className="a-form a-user-editor" onSubmit={createUser} aria-label="Create user">
         <div><UserPlus size={24} /><h3>New user</h3><p>Creates a sign-in account and its application access together.</p></div>
@@ -426,10 +515,14 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
       </form>}
       {mode === 'edit' && loadState === 'ready' && isOrphan && <section className="a-form a-user-editor" aria-label="Orphaned access record">
         <div><ShieldCheck size={24} /><h3>{selectedUser.uid}</h3><p>ORPHANED RECORD</p></div>
-        <p>This access record has no Firebase Authentication identity. It was not changed or deleted.</p>
+        <p>This access record has no Firebase Authentication identity. Deleting it will not affect historical operational records.</p>
         {selectedUser.access_record_valid
           ? <p>Stored access: {authorizationSummary(selectedUser.authorization)}</p>
           : <p className="a-user-status is-error">The stored access record also fails validation.</p>}
+        {!isSelf && <div className="a-actions">
+          <button type="button" className="a-danger" onClick={() => { void deleteSelectedUser(); }}
+            disabled={saving || loading}>Permanently delete access record</button>
+        </div>}
       </section>}
       {mode === 'edit' && loadState === 'ready' && selectedUser && !isOrphan && <div className="a-user-detail">
         <form className="a-form a-user-editor" onSubmit={save}>
@@ -456,13 +549,16 @@ export default function AdminUserManagement({ user, apiBaseUrl, customers }) {
               : 'Active'}
           </p></div>
           {isSelf
-            ? <p className="a-user-course-help">This is your account. Another Admin must reset its password or change its status.</p>
+            ? <p className="a-user-course-help">This is your account. Another Admin must manage its password, status, or deletion.</p>
             : <>
               <div className="a-actions">
                 {selectedUser.disabled
                   ? <button type="button" onClick={() => { void setDisabled(false); }} disabled={saving || loading}>Reactivate account</button>
                   : <button type="button" className="a-danger" onClick={() => { void setDisabled(true); }} disabled={saving || loading}>Deactivate account</button>}
+                <button type="button" className="a-danger" onClick={() => { void deleteSelectedUser(); }}
+                  disabled={saving || loading || selectedIsLastActiveAdmin}>Permanently delete account</button>
               </div>
+              {selectedIsLastActiveAdmin && <p className="a-user-course-help">This is the only active global Admin and cannot be deleted.</p>}
               <form className="a-form" onSubmit={resetPassword} aria-label="Reset password">
                 <PasswordFields password={password} setPassword={setPassword} confirmation={confirmation} setConfirmation={setConfirmation} label="New password" />
                 <button className="a-primary" type="submit" disabled={saving || loading}><KeyRound size={16} />{saving ? 'Saving…' : 'Reset password'}</button>

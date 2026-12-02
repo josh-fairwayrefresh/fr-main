@@ -76,8 +76,10 @@ configured, or a user is entitled to it.
   populated menus.
 - **Provisioning path:** Admin **Customers & Courses** creates and edits the
   Customer and Courses. The Course transaction creates its Course, service,
-  and (for Cart operation) asset together. Menu reconciliation is a separate,
-  repeatable Admin action.
+  and (for Cart operation) asset together. Normal setup automatically
+  reconciles menu defaults; the existing idempotent reconciliation capability
+  is retained behind its underlying Admin path, without a visible
+  **Provision missing defaults** control.
 - **Activation authority:** Global Admin provisions the technical structure.
   The CPO owns operational content and decides when to commence commercial
   operations. An authorized operator explicitly resumes a suspended Driving
@@ -91,7 +93,7 @@ configured, or a user is entitled to it.
   every Course, service, asset, or product workflow for a second Customer;
   broader qualification remains B-12.
 - **Admin coverage:** **Complete** for normal Customer/Course creation and
-  editing, Cart operation selection, and missing-menu reconciliation. The
+  editing, Cart operation selection, and automatic default provisioning. The
   Customer/Course/service/asset/menu workflows are available through existing
   Admin surfaces; applicable resource and menu state can be inspected there.
 - **Remaining gap:** No material provisioning defect is demonstrated for
@@ -167,12 +169,18 @@ configured, or a user is entitled to it.
   receives its corresponding Cart Menu.
   Menus may validly contain no products. Public menu content reflects saved
   source data; there is no separate publish step.
-- **Provisioning path:** Admin manages menu registrations, names, aliases,
-  archive state, QR preview/download, and **Provision missing defaults**.
-  User access to each dashboard is granted separately in User Management.
-- **Activation authority:** Global Admin registers or archives menus and
-  grants access. Authorized Customer users manage menu content through the
-  appropriate dashboard.
+- **Provisioning path:** Admin **Customers & Courses** creates and edits menu
+  registrations and provides QR preview/PNG download; the exact control
+  placement and presentation are specified in the
+  [UX Specification](./UX_SPECIFICATION.md#customer-menu-register-and-restaurant-menu).
+  Standalone download and Archive controls are not exposed. Automatic menu
+  provisioning and existing idempotent reconciliation remain unchanged. User
+  access to each dashboard is granted separately in User Management.
+- **Activation authority:** Global Admin registers and edits menus and grants
+  access. Existing archive state, backend behavior and historical records are
+  preserved, but no archive action is exposed in Admin without an established
+  restoration workflow. Authorized Customer users manage menu content through
+  the appropriate dashboard.
 - **Isolation evidence:** Public aliases resolve through Customer-owned
   register entries. Tests cover ownership, explicit grants, URL resolution,
   empty restaurant menus, and preservation of existing Cart inventory and
@@ -181,10 +189,12 @@ configured, or a user is entitled to it.
   verified the Cart dashboard with existing products, the empty Restaurant
   dashboard, both public URLs, and Cart-to-Restaurant navigation. This is the
   completed B-06 scope, not completion of broader B-12 qualification.
-- **Admin coverage:** **Complete** for menu registration, default
-  reconciliation, permanent URL/alias management, archive state, and menu QR
-  preview/download. Content remains managed in the applicable inventory
-  dashboard.
+- **Admin coverage:** **Complete** for menu registration, editing, permanent
+  URL/alias management, and inline QR preview/PNG download. Default
+  provisioning remains automatic, with the underlying reconciliation
+  capability retained. Archive state and historical records remain preserved;
+  no visible archive control or restoration workflow is in scope. Content
+  remains managed in the applicable inventory dashboard.
 - **Remaining gap:** No B-06 gap is identified. Maintain accepted empty
   states and existing URL and inventory preservation.
 - **Roadmap reference:** B-07 and B-12.
@@ -217,17 +227,25 @@ configured, or a user is entitled to it.
   service ownership. Tests deny unauthorized Customer/menu/service access.
   Admin reconciliation exposes missing, invalid, and orphaned access records
   rather than silently granting access.
+- **Lifecycle controls:** The directory groups validated global Admins and
+  Customer-associated users from the existing Auth, `user_access/{uid}`, and
+  Customer records. Admins can permanently delete another Auth identity and
+  its access record, or remove an orphaned access record. Self-deletion,
+  protected system Admin deletion, and removal of the last active global
+  Admin are denied. Deletion preserves operational staff identities and
+  historical Customer records; cross-service partial failure is explicit.
 - **Transferability evidence:** Shared identity and grant workflows support
   additional Customers without Customer-specific code. Broader production
   cross-Customer qualification remains B-04/B-12.
-- **Admin coverage:** **Complete** for supported account creation, grants,
-  password changes, activation state, and staff workflows. Reconciliation
-  exposes missing, invalid, and orphaned access records without silently
-  granting access.
-- **Remaining gap:** No material Admin or authorization defect is demonstrated
-  in the current evidence. Orphan cleanup is deferred; invitations and
-  self-service recovery are not current requirements and are not recommended
-  INC-03 work.
+- **Admin coverage:** Supported account creation, grants, password changes,
+  activation state, Customer-grouped reconciliation, permanent Auth/access
+  deletion, and staff workflows are implemented in the local INC-04 candidate.
+  Reconciliation exposes missing, invalid, and orphaned access records without
+  silently granting access.
+- **Remaining gap:** The new grouping and permanent-deletion behavior has
+  local test coverage only; it is not production-qualified or CPO-accepted.
+  Cross-Customer qualification remains B-04/B-12. Invitations and self-service
+  recovery are not current requirements.
 - **Roadmap reference:** B-04, B-12, and C-01.
 
 ### CAP-05 — Cart request operations and physical-button service

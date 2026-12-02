@@ -173,6 +173,10 @@ class FakeDocRef {
     const current = this.db._docs.get(this.path);
     this.db._docs.set(this.path, { ...current, ...data });
   }
+
+  async delete() {
+    this.db._docs.delete(this.path);
+  }
 }
 
 class FakeCollectionRef {
