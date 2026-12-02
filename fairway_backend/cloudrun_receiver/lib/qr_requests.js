@@ -7,16 +7,81 @@ const { resolveCourseServiceState, serviceRef, requireService } = require('./cou
 const { resolveCourseLocalDateHour } = require('./fleet/hierarchy');
 const { RequestError } = require('./request_lifecycle');
 const { assertOwner, mode } = require('./operational_storage');
+const { randomUUID } = require('node:crypto');
 
 const BAY_ID = /^[A-Za-z0-9_-]{24,64}$/;
 const OPERATION_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const MAX_BAY_COUNT = 250;
 
 function validateBayMappings(bays) {
-  if (!Array.isArray(bays) || bays.length !== 52 || new Set(bays.map((bay) => bay.id)).size !== 52 ||
-      bays.some((bay, index) => !BAY_ID.test(bay.id) ||
-        bay.bay_number !== Math.floor(index / 2) + 1 || bay.bay_side !== (index % 2 ? 'B' : 'A'))) {
-    throw new Error('Exactly 52 unique, ordered bay-side identities (1A, 1B through 26A, 26B) are required');
+  const bayCount = Array.isArray(bays) ? bays.length / 2 : 0;
+  if (!hasValidBayMappings(bays, bayCount)) {
+    throw new Error(`A complete ordered A/B register for 1 to ${MAX_BAY_COUNT} bays is required`);
   }
+}
+
+function hasValidBayMappings(bays, bayCount) {
+  return Number.isInteger(bayCount) && bayCount >= 1 && bayCount <= MAX_BAY_COUNT &&
+    new Set(bays.map((bay) => bay?.id)).size === bays.length &&
+    bays.every((bay, index) => bay && BAY_ID.test(bay.id) &&
+      bay.bay_number === Math.floor(index / 2) + 1 && bay.bay_side === (index % 2 ? 'B' : 'A'));
+}
+
+function generateBayMappings(bayCount) {
+  if (!Number.isInteger(bayCount) || bayCount < 1 || bayCount > MAX_BAY_COUNT) {
+    throw new RequestError(400, `Bay count must be an integer from 1 to ${MAX_BAY_COUNT}`);
+  }
+  return Array.from({ length: bayCount * 2 }, (_, index) => ({
+    id: randomUUID(),
+    bay_number: Math.floor(index / 2) + 1,
+    bay_side: index % 2 ? 'B' : 'A',
+  }));
+}
+
+async function getQrBayRegister(db, customerId, courseId) {
+  await assertOwner(db, customerId);
+  const courseRef = coursesCollection(db, customerId).doc(courseId);
+  const course = await courseRef.get();
+  if (!course.exists) throw new RequestError(404, 'Driving Range Course not found');
+
+  let serviceId = courseId;
+  if (mode() === 'customer') {
+    const services = await db.collection('customers').doc(customerId).collection('services')
+      .where('course_id', '==', courseId).get();
+    const matches = services.docs.filter((doc) => doc.data().service_id === doc.id);
+    if (matches.length !== 1) throw new RequestError(409, 'A unique Customer-owned Driving Range service is required');
+    serviceId = matches[0].id;
+  }
+
+  const service = await serviceRef(db, customerId, serviceId).get();
+  if (!service.exists || courseOperation(mode() === 'customer' ? service.data() : course.data()).kind !== 'driving_range') {
+    throw new RequestError(409, 'The Course must have an initialized Driving Range service');
+  }
+
+  const records = await db.collection('qr_bays').where('course_id', '==', courseId).get();
+  const bays = records.docs
+    .filter((doc) => doc.data().customer_id === customerId)
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .sort((left, right) => (left.bay_number ?? 0) - (right.bay_number ?? 0) ||
+      String(left.bay_side ?? '').localeCompare(String(right.bay_side ?? '')));
+  if (bays.length > 0) {
+    if (!hasValidBayMappings(bays, bays.length / 2)) {
+      throw new RequestError(409, 'The permanent Customer bay register is incomplete or invalid');
+    }
+    if (mode() === 'customer' && bays.some((bay) => bay.service_id !== serviceId)) {
+      throw new RequestError(409, 'The permanent bay register references a different Customer service');
+    }
+  }
+
+  return {
+    customer_id: customerId,
+    course_id: courseId,
+    service_id: serviceId,
+    service_suspended: resolveCourseServiceState(service.data()).suspended,
+    bay_count: bays.length / 2,
+    max_bay_count: MAX_BAY_COUNT,
+    bays,
+  };
 }
 
 async function provisionQrBays(db, customerId, courseId, bays) {
@@ -42,8 +107,9 @@ async function provisionQrBays(db, customerId, courseId, bays) {
     }
     await assertOwner(db, customerId, transaction);
     const existing = await transaction.get(db.collection('qr_bays').where('course_id', '==', courseId));
+    const customerExisting = existing.docs.filter((doc) => doc.data().customer_id === customerId);
     const snapshots = await Promise.all(bays.map((bay) => transaction.get(bayRef(db, bay.id))));
-    if (existing.docs.some((doc) => !bays.some((bay) => bay.id === doc.id))) {
+    if (customerExisting.some((doc) => !bays.some((bay) => bay.id === doc.id))) {
       throw new Error('Course already has a different permanent bay register');
     }
     snapshots.forEach((snapshot, index) => {
@@ -65,6 +131,24 @@ async function provisionQrBays(db, customerId, courseId, bays) {
     });
     return { customer_id: customerId, course_id: courseId, locations: bays.length };
   });
+}
+
+async function provisionQrBayCount(db, customerId, courseId, bayCount) {
+  if (!Number.isInteger(bayCount) || bayCount < 1 || bayCount > MAX_BAY_COUNT) {
+    throw new RequestError(400, `Bay count must be an integer from 1 to ${MAX_BAY_COUNT}`);
+  }
+  const existing = await getQrBayRegister(db, customerId, courseId);
+  if (existing.bay_count > 0) {
+    if (existing.bay_count !== bayCount) {
+      throw new RequestError(409, 'The permanent bay register already exists with a different bay count');
+    }
+    return existing;
+  }
+  if (!existing.service_suspended) {
+    throw new RequestError(409, 'Suspend the Driving Range service before provisioning its bay register');
+  }
+  await provisionQrBays(db, customerId, courseId, generateBayMappings(bayCount));
+  return getQrBayRegister(db, customerId, courseId);
 }
 
 function bayRef(db, id) {
@@ -191,4 +275,13 @@ async function acceptQrRequest(db, id, operationId, networkId, now = new Date())
   });
 }
 
-module.exports = { publicBay, acceptQrRequest, validateBayMappings, provisionQrBays };
+module.exports = {
+  MAX_BAY_COUNT,
+  publicBay,
+  acceptQrRequest,
+  generateBayMappings,
+  getQrBayRegister,
+  provisionQrBays,
+  provisionQrBayCount,
+  validateBayMappings,
+};

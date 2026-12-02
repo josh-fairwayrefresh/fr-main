@@ -1,7 +1,7 @@
 # Capability Transferability and Provisioning Register
 
-**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. Section 8 of the Architectural Review Brief remains the authoritative completion record.
-**Evidence baseline:** Accepted `main` at `3f9d977af6c2b38bcdca9449b28ba9493808a270`, together with the current subsystem owner documents and cited release evidence.
+**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 local implementation and validation are complete; its roadmap items remain incomplete pending production qualification and CPO acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
+**Evidence baseline:** Accepted `main` at `742605b0fc9622c86fec4d4b8df34365a6e9cfa1`, plus the explicitly identified local INC-04 candidate and current subsystem owner documents.
 
 This is the single canonical map of released Fairway Refresh capabilities,
 their shared implementation, Customer-owned configuration and resources,
@@ -104,8 +104,9 @@ configured, or a user is entitled to it.
 ### CAP-02 — Customer configuration and branding
 
 - **Lifecycle:** Released.
-- **Status:** Shared behavior is released; Admin branding coverage and
-  broader transferability remain incomplete.
+- **Status:** Shared branding behavior is released. Admin logo controls are
+  implemented and locally validated in the INC-04 candidate; production
+  release and transferability qualification remain incomplete.
 - **Implementation owner:** Shared Customer configuration and branding
   services; public presentation uses the shared application and menu templates.
   Branding behavior is specified in the
@@ -122,9 +123,10 @@ configured, or a user is entitled to it.
   fallback. Daily BevCart Reports default disabled and require a valid
   Customer recipient before enablement.
 - **Provisioning path:** Admin **Customers & Courses** edits the Customer name,
-  comments, and daily report setting/recipient. An authenticated Admin logo
-  endpoint exists; production branding publication follows the established
-  release/configuration procedure.
+  comments, and daily report setting/recipient. In the local INC-04 candidate,
+  the Customer editor uploads/replaces a source PNG through the existing
+  Customer-scoped branding owner and clears only the active reference;
+  content-addressed historical logo bytes remain immutable.
 - **Activation authority:** Global Admin manages Customer settings. Customer
   identity, brand, and report recipient are Customer-specific; report
   activation and production changes retain their separate release and CPO
@@ -136,24 +138,23 @@ configured, or a user is entitled to it.
 - **Transferability evidence:** Shared fallback and template behavior are
   present. Production branding evidence is specific to the recorded
   Customers; universal Admin-driven branding qualification remains open.
-- **Admin coverage:** **Partial.** Customer identity and daily report fields
-  are in Admin. The Admin UI has no logo editor/upload workflow; branding
-  currently depends on the authenticated backend endpoint and release
-  procedure.
-- **Remaining gap:** Admin has no logo editor/upload workflow, and
-  Customer-specific branding therefore still requires the authenticated
-  endpoint and release procedure rather than independent Admin configuration.
-  This is a concrete CPO-configuration gap mapped to B-02/B-07; brand content
-  remains optional and is not a provisioning prerequisite. Broader
-  transferability limits remain qualification evidence, not a separate
-  implementation recommendation.
+- **Admin coverage:** **Implemented and locally validated in the candidate; not
+  yet released.**
+  Customer identity, report settings, and logo upload/replacement/clearing are
+  available through the existing Customer editor. Brand content remains
+  optional and is not a provisioning prerequisite.
+- **Remaining gap:** No additional implementation gap is demonstrated in the
+  local candidate. Production release and Customer-transferability
+  qualification remain under B-07/B-12; no Customer-specific template fork or
+  branding workflow is proposed.
 - **Roadmap reference:** B-02, B-07, B-12, C-01, C-02, and C-05.
 
 ### CAP-03 — Customer Menu Register, public menus, and menu QR codes
 
 - **Lifecycle:** Released.
-- **Status:** The tested B-06 outcomes are accepted; broader B-07/B-12
-  transferability remains open.
+- **Status:** Shared QR request behavior is released. Property-specific Admin
+  registration and sign export are implemented in the local INC-04 candidate;
+  production qualification remains open.
 - **Implementation owner:** [`customer_menus.js`](../fairway_backend/cloudrun_receiver/lib/customer_menus.js),
   Customer menu APIs, shared public-menu templates, and
   [`CustomerMenus.jsx`](../fairway_webapp/cart_operator_dashboard/src/admin/CustomerMenus.jsx).
@@ -348,8 +349,10 @@ configured, or a user is entitled to it.
 ### CAP-08 — Driving Range QR service and bay-side requests
 
 - **Lifecycle:** Released.
-- **Status:** Released and operational for the documented Range; second-Customer
-  provisioning and qualification are not established.
+- **Status:** Released and operational for the documented Range. Configurable
+  Admin registration and sign export are implemented and locally validated in
+  the INC-04 candidate; second-Customer production qualification is not
+  established.
 - **Implementation owner:** Shared Driving Range Course operation, public
   bay-side application, request service, and operator workflow specified in
   [Driving Range QR requests](./UX_SPECIFICATION.md#driving-range-qr-requests-review-increment).
@@ -359,13 +362,16 @@ configured, or a user is entitled to it.
   may display the Customer's active Restaurant Menu.
 - **Prerequisites, dependencies, and defaults:**
   Create a Course with immutable `driving_range` operation type and valid
-  timezone. The service starts
-  suspended. Bay-side QR identities and their permanent URLs must be
-  registered separately; no Customer content or menu is required for an
-  empty valid initial state.
-- **Provisioning path:** Admin can create the Driving Range Course. Current
-  QR bay registration and side assignment use provisioning scripts and
-  established operational records; there is no QR bay editor in Admin.
+  timezone. The service starts suspended. At initial register creation, Admin
+  accepts the property's bay count (currently 1–250 per transaction) and
+  creates permanent A/B identities for each bay. No Customer content or menu
+  is required for an empty valid initial state; an existing register and its
+  count cannot be replaced through this workflow.
+- **Provisioning path:** Admin creates the Driving Range Course, registers its
+  property-specific count through **QR bays & signs**, and downloads a
+  printable PDF generated from the authoritative Customer/Course/service
+  register. The established production URL convention and QR request handler
+  are reused; the client does not supply or persist a second mapping.
 - **Activation authority:** Authorized operator resumes/suspends the service.
   Global Admin manages the Course; CPO manages physical sign placement and
   operational readiness.
@@ -376,15 +382,16 @@ configured, or a user is entitled to it.
 - **Transferability evidence:** One deployed Driving Range is documented.
   Provisioning and isolation across a second Customer have not been
   qualified; B-08/B-12 remain applicable.
-- **Admin coverage:** **Partial.** Admin creates the Course and its suspended
-  service, but QR bay inventory, permanent URL assignment, and sign export
-  require engineering/operational procedures.
-- **Remaining gap:** QR bay inventory, permanent URL assignment, and sign
-  export still require provisioning scripts and operational records, so the
-  CPO cannot complete this Customer provisioning workflow independently in
-  Admin. This is an actual Admin coverage gap for the released capability;
-  qualification and any approved correction map to B-08, B-11, and B-12.
-  Do not add a new lifecycle or commercial-readiness gate.
+- **Admin coverage:** **Implemented and locally validated in the candidate; not
+  yet released.**
+  The CPO can select the bay count, establish the permanent A/B register, and
+  download signs from that register in Admin. Existing Monarch registrations,
+  URLs, and installed signs are not modified.
+- **Remaining gap:** No additional implementation gap is demonstrated in the
+  local candidate. B-08/B-11/B-12 production and transferability qualification
+  remain outstanding. Export does not activate service or claim physical sign
+  placement. The 250-bay transaction limit is an explicit technical boundary;
+  a requirement to exceed it needs separate design review.
 - **Roadmap reference:** B-08, B-11, B-12, C-01, C-02, and C-05.
 
 ### CAP-09 — Cart Request Performance Report and operational analytics
@@ -788,12 +795,12 @@ technical resource/menu state without imposing onboarding or commercial
 readiness gates. The CPO accepted this assessment without application changes;
 Section 8 remains authoritative for B-05 and INC-03 completion.
 
-The independent Admin gaps retained in this register are the optional
-Customer logo editor (CAP-02) and Driving Range QR-bay provisioning controls
-(CAP-08), where normal Customer configuration still requires an engineering
-procedure. The accepted autonomous Device provisioning/deployment objective
-remains INC-05/B-10 (CAP-13 and CAP-15). These items retain their established
-roadmap scope; they do not justify adding interruption-recovery work to B-05.
+The INC-04 candidate implements and locally validates the optional Customer
+logo editor (CAP-02) and property-specific Driving Range QR-bay provisioning
+and sign controls (CAP-08). These are not yet released or production-qualified.
+The accepted autonomous Device provisioning/deployment objective remains
+INC-05/B-10 (CAP-13 and CAP-15). These items retain their established roadmap
+scope; they do not justify adding interruption-recovery work to B-05.
 
 ## Evidence limits and maintenance
 

@@ -91,7 +91,8 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     assert.deepEqual((await calls("call => call.method === 'POST' && call.path.endsWith('/courses')"))[0].body, {
       course_name: 'North Range', timezone: 'America/Denver', course_location: '', comments: '', operation_kind: 'driving_range',
     });
-    await page.getByText('Operation: Driving Range', { exact: true }).waitFor();
+    await page.locator('.a-course-row').filter({ hasText: 'North Range' })
+      .getByText('Operation: Driving Range', { exact: true }).waitFor();
 
     await page.getByRole('button', { name: /North Range/ }).first().click();
     const editModal = page.getByRole('dialog');
@@ -112,20 +113,58 @@ test('Customer onboarding: readable Add course, creation-only operation type, an
     await form.locator('label').filter({ hasText: /^Username/ }).locator('input').fill(' Pro.Shop ');
     await form.locator('label').filter({ hasText: /^Initial password/ }).locator('input').fill(INITIAL_PASSWORD);
     await form.locator('label').filter({ hasText: /^Confirm password/ }).locator('input').fill('Mismatched-Secret-000');
-    await form.locator('label').filter({ hasText: /^Customer/ }).locator('select').selectOption('CUST-TEST');
-    await form.getByText('North Range (COURSE-101)').waitFor();
-    await form.getByText('North Range (COURSE-101)').click();
+    const customer = form.locator('label').filter({ hasText: /^Customer/ }).locator('select');
+    await customer.selectOption('CUST-TEST');
+    const cartMenu = form.getByRole('checkbox', { name: 'Onboarding Cart (Cart)' });
+    const rangeService = form.getByRole('checkbox', { name: 'North Range' });
+    await cartMenu.waitFor();
+    await rangeService.waitFor();
+    assert.equal(await form.getByRole('checkbox', { name: 'Other Cart (Cart)' }).count(), 0,
+      'another Customer menu is not available in this Customer scope');
+    assert.equal(await form.getByRole('checkbox', { name: 'Other Range' }).count(), 0,
+      'another Customer service is not available in this Customer scope');
+    await customer.selectOption('CUST-OTHER');
+    await form.getByRole('checkbox', { name: 'Other Cart (Cart)' }).waitFor();
+    await form.getByRole('checkbox', { name: 'Other Range' }).waitFor();
+    assert.equal(await form.getByRole('checkbox', { name: 'Onboarding Cart (Cart)' }).count(), 0,
+      'the first Customer menu is not available in another Customer scope');
+    assert.equal(await form.getByRole('checkbox', { name: 'North Range' }).count(), 0,
+      'the first Customer service is not available in another Customer scope');
+    await customer.selectOption('CUST-TEST');
+    await cartMenu.waitFor();
+    await rangeService.waitFor();
+    await cartMenu.check();
+    assert.equal(await rangeService.isChecked(), false,
+      'menu access does not implicitly grant a request service');
     await form.getByRole('button', { name: 'Create user' }).click();
     await page.getByText('The password confirmation does not match.').waitFor();
     assert.equal((await calls("call => call.method === 'POST' && call.path === '/api/v1/admin/users'")).length, 0);
     await form.locator('label').filter({ hasText: /^Confirm password/ }).locator('input').fill(INITIAL_PASSWORD);
     await form.getByRole('button', { name: 'Create user' }).click();
     await page.getByText('Created pro.shop@fairwayrefresh.com. Share the initial password with the user through an approved channel.').waitFor();
-    assert.deepEqual((await calls("call => call.method === 'POST' && call.path === '/api/v1/admin/users'"))[0].body, {
-      username: 'pro.shop', password: INITIAL_PASSWORD, admin: false, customer_id: 'CUST-TEST', course_ids: ['COURSE-101'],
+    const createdAccess = (await calls("call => call.method === 'POST' && call.path === '/api/v1/admin/users'"))[0].body;
+    assert.deepEqual(createdAccess, {
+      username: 'pro.shop', password: INITIAL_PASSWORD, admin: false, customer_id: 'CUST-TEST',
+      schema_version: 3, menu_ids: ['MENU-TEST-CART'], service_ids: [],
     });
+    assert.equal(Object.hasOwn(createdAccess, 'course_ids'), false);
     assert.equal(await page.evaluate(password => document.body.innerHTML.includes(password), INITIAL_PASSWORD), false);
     await page.locator('.a-user-editor h3', { hasText: 'pro.shop@fairwayrefresh.com' }).waitFor();
+
+    const createdRangeService = page.getByRole('checkbox', { name: 'North Range' });
+    await createdRangeService.waitFor();
+    assert.equal(await createdRangeService.isChecked(), false);
+    await createdRangeService.check();
+    await page.getByRole('button', { name: 'Save access' }).click();
+    await page.getByText('Authorization settings saved and directory refreshed.').waitFor();
+    const updatedAccess = (await calls(
+      "call => call.method === 'PUT' && call.path === '/api/v1/admin/users/created-1/access'"
+    ))[0].body;
+    assert.deepEqual(updatedAccess, {
+      admin: false, customer_id: 'CUST-TEST', schema_version: 3,
+      menu_ids: ['MENU-TEST-CART'], service_ids: ['COURSE-101'],
+    });
+    assert.equal(Object.hasOwn(updatedAccess, 'course_ids'), false);
 
     const reset = page.getByRole('form', { name: 'Reset password' });
     await reset.locator('label').filter({ hasText: /^New password/ }).locator('input').fill(RESET_PASSWORD);

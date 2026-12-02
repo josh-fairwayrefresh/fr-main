@@ -4,7 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { FakeFirestore } = require('./fake_firestore');
-const { publicBay, acceptQrRequest, provisionQrBays } = require('../lib/qr_requests');
+const {
+  MAX_BAY_COUNT, publicBay, acceptQrRequest, generateBayMappings, provisionQrBays, validateBayMappings,
+} = require('../lib/qr_requests');
 const { transitionRequest } = require('../lib/request_lifecycle');
 const { courseOperation } = require('../lib/course_operation');
 const { getInventoryBootstrap } = require('../lib/inventory');
@@ -38,6 +40,18 @@ async function fixture() {
 async function activeId(db) {
   return (await db.doc(`qr_bays/${id}`).get()).data().active_request_id;
 }
+
+test('configurable QR registers include the supported minimum and transactional maximum', () => {
+  const minimum = generateBayMappings(1);
+  assert.deepEqual(minimum.map(({ bay_number, bay_side }) => [bay_number, bay_side]), [[1, 'A'], [1, 'B']]);
+  const maximum = generateBayMappings(MAX_BAY_COUNT);
+  assert.equal(maximum.length, 500);
+  assert.deepEqual(maximum.slice(-2).map(({ bay_number, bay_side }) => [bay_number, bay_side]), [
+    [MAX_BAY_COUNT, 'A'], [MAX_BAY_COUNT, 'B'],
+  ]);
+  assert.doesNotThrow(() => validateBayMappings(maximum));
+  assert.throws(() => generateBayMappings(MAX_BAY_COUNT + 1), { status: 400 });
+});
 
 test('permanent provisioning requires suspended Course ownership, preserves records and rejects alternate registers', async () => {
   const db = await fixture();

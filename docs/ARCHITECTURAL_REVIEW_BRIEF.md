@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 is the next Program Increment
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete; production qualification and CPO acceptance remain outstanding and production release remains separately authorized
 
 ---
 
@@ -67,8 +67,8 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | Architect review | Completed; consolidated Version 1.0 direction accepted |
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
-| CPO decisions D-008–D-011 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, and the complete Device lifecycle |
-| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 is next |
+| CPO decisions D-008–D-012 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, the complete Device lifecycle, and property-specific Driving Range bay registers |
+| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation and validation are complete; production qualification and CPO acceptance remain outstanding |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -230,6 +230,29 @@ regeneration, or firmware flashing. Retirement remains within the same
 Fairway Refresh-owned lifecycle. Detailed implementation design and
 qualification belong to INC-05; this decision does not assert that the
 end-to-end lifecycle is already qualified.
+
+## **D-012 — Property-Specific Driving Range Bay Registers and Signs**
+
+Each Customer's Driving Range Course may have a different number of bays.
+When establishing its permanent QR bay register, the CPO specifies the
+property's bay count through Admin. Each numbered bay receives permanent,
+independent A- and B-side QR identities using the existing URL and request
+architecture. The authoritative Customer/Course/service-owned bay register is
+the only source for generating printable signs; there is no separate sign
+count or mapping.
+
+Admin-generated signs retain the approved Fairway Refresh / AT / Customer
+banner, using the configured Customer logo or the established Customer-name
+fallback. The public QR request page remains unchanged and does not display
+the Customer logo. Existing Monarch Bay registrations, URLs and installed
+signs remain intact. Generating or downloading a PDF does not activate service,
+publish Hosting content, or record physical sign placement; these remain
+separate operational responsibilities and authorization boundaries.
+
+The current transactional Admin implementation supports 1–250 bays per
+register. This technical limit reflects the 500-side-record Firestore
+transaction bound and is not a property-independent default. Any need to
+exceed it requires a separately reviewed provisioning design.
 
 # **4\. Governing Architectural Principles**
 
@@ -743,19 +766,27 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | B-05 | Establish repeatable technical Customer provisioning | Shared Admin workflows create or reconcile modular resources through existing resource views and reconciliation actions; existing technical state is sufficient, and no additional provisioning-status surface or operation journal is required. Empty and partially configured Customers remain valid, with no commercial onboarding or activation gate. Existing normal error handling is sufficient; interrupted Customer/Course data entry may be repeated and does not require persistent operation identities, create replay, specialized retry/status controls or interruption-recovery testing | ☒ |
 | B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention or a content-population prerequisite; qualify these specific outcomes on CUST-0002 under authorization, preserve existing CUST-0002 cart inventory/configuration and CUST-0001 operations, and obtain CPO acceptance | ☒ |
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
-| B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly | ☐ |
+| B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly; a property-specific Driving Range bay count creates permanent A/B identities and printable signs from the authoritative register | ☐ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
 | B-10 | Validate Admin-controlled device provisioning, lifecycle and firmware deployment | Under D-010 and D-011, the CPO can administer the full Device lifecycle through the existing Admin inventory and assignment architecture, from initial provisioning through internal inventory, Customer assignment, deployment, management, return, redeployment and retirement. Identity and operational-history invariants are defined in D-011; physical hardware operations remain CPO-managed | ☐ |
-| B-11 | Identify required immediate Admin improvements | Onboarding-critical administrative gaps corrected or explicitly accommodated | ☐ |
+| B-11 | Identify required immediate Admin improvements | Customer logo upload/replacement/clearing and property-specific Driving Range bay registration/sign export are available through Admin, with existing resources and public behavior preserved | ☐ |
 | B-12 | Conduct Placeholder Hills technical provisioning and isolation qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys beyond B-06 are qualified on CUST-0002 production under task-specific authorization, preserving CUST-0001 operations; CPO-managed content, training and commercial launch are not prerequisites | ☐ |
 | B-13 | Establish evidence-based technical qualification recommendation | Architect reports validated technical capabilities, limitations and unresolved engineering constraints without assessing or gating commercial onboarding | ☐ |
 | B-14 | Obtain CPO acceptance of second-Customer technical qualification | CPO accepts the technical qualification evidence and disclosed limits; the CPO separately decides when to commence commercial operations | ☐ |
 
 **INC-03 acceptance:** The CPO formally accepted INC-03 and the Architect's
 recommendation to complete B-01, B-02, B-05, and C-01 without application
-changes. These roadmap items are complete; INC-04 is the next Program
-Increment. Preserve B-05's accepted normal error handling and its explicit
-rejection of additional Customer/Course interruption-recovery mechanisms.
+changes. These roadmap items are complete. INC-04 is the current increment;
+its implementation and local verification are complete, while production
+qualification and CPO acceptance remain outstanding. Preserve B-05's accepted
+normal error handling and its explicit rejection of additional Customer/Course
+interruption-recovery mechanisms.
+
+**INC-04 local validation status:** The backend suite, 113 frontend unit tests,
+two focused browser regressions, and production frontend build passed; the
+build verified all 107 accepted Driving Range assets. This evidence validates
+the local candidate only. B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain
+incomplete pending their applicable production qualification and acceptance.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or
@@ -861,7 +892,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the next Program Increment; its implementation has not commenced.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the current increment; local implementation and validation are complete, while production qualification and acceptance remain outstanding and production release remains separately authorized.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
@@ -869,7 +900,7 @@ The sequence below is the agreed planning baseline, not a separate completion re
 | INC-01 | Development baseline and automatic inventory/menu provisioning | A | A-02–A-04, B-06 |
 | INC-02 | Shared-product quick wins | A | A-05–A-08 |
 | INC-03 | Complete modular capability and Admin provisioning coverage | B | B-01–B-02, B-05, C-01 |
-| INC-04 | Admin Customer-logo and Driving Range QR-bay configuration, plus capability transferability and isolation qualification on Placeholder Hills | B | B-02–B-04, B-07–B-09, B-11–B-12 |
+| INC-04 | Admin Customer-logo and property-specific Driving Range QR-bay configuration, plus capability transferability and isolation qualification on Placeholder Hills | B | B-02–B-04, B-07–B-09, B-11–B-12 |
 | INC-05 | Autonomous device lifecycle administration, provisioning and firmware deployment, staged where justified | B | D-010–D-011, B-10, C-03–C-05 |
 | INC-06 | Second-Customer technical qualification and CPO acceptance | B | B-13–B-14, C-13 |
 | Subsequent increments | Shared software modularity, firmware architecture and reliability, infrastructure scalability and operational recovery | C | C-02, C-06–C-12, C-14–C-17 |

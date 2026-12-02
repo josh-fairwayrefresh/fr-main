@@ -8,11 +8,9 @@ const jsQR = require('jsqr');
 const { PNG } = require('pngjs');
 const { validateBayMappings } = require('../lib/qr_requests');
 
-const repositoryRoot = path.resolve(__dirname, '../../..');
-const fairwayLogo = path.join(repositoryRoot, 'fairway_webapp/cart_operator_dashboard/public/icons/logo-and-name-row-banner.jpg');
-const monarchLogo = path.join(repositoryRoot, 'docs/logo_source_files/customers/monarch-bay-golf-club/monarch-bay-golf-club.png');
+const fairwayLogo = path.join(__dirname, '..', 'assets', 'fairway-refresh-report-logo.png');
 
-async function generateSigns({ bays, origin, outputDirectory, edition = 'sandbox', customerId, courseId }) {
+function validateOrigin({ origin, edition, customerId, courseId }) {
   const url = new URL(origin);
   const production = edition === 'production';
   if (!['sandbox', 'production'].includes(edition) ||
@@ -24,32 +22,54 @@ async function generateSigns({ bays, origin, outputDirectory, edition = 'sandbox
       url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
     throw new Error(production ? 'Installation signs require the permanent production origin' : 'This mode generates sandbox signs only');
   }
+  return { url, production };
+}
+
+async function renderSignDocument({
+  bays, origin, edition, customerId, courseId, customerName = 'Customer', customerLogo, outputDirectory,
+}) {
+  const { url, production } = validateOrigin({ origin, edition, customerId, courseId });
   validateBayMappings(bays);
-  for (const logo of [fairwayLogo, monarchLogo]) fs.accessSync(logo, fs.constants.R_OK);
-  fs.mkdirSync(outputDirectory, { recursive: true });
-  const pdf = new PDFDocument({ autoFirstPage: false, size: 'LETTER', margin: 48,
-    info: { Title: production ? 'Driving Range — 26 Installation Signs, 52 Bay Sides' : 'SANDBOX URLs — 26 Driving Range Review Signs, 52 Bay Sides' } });
-  const pdfName = production ? 'driving-range-installation.pdf' : 'sandbox-url-bay-signs.pdf';
-  const mappingName = production ? 'driving-range-bay-mapping.json' : 'sandbox-bay-mapping.json';
-  const pdfFile = path.join(outputDirectory, pdfName);
-  const stream = fs.createWriteStream(pdfFile);
-  pdf.pipe(stream);
+  if (typeof customerName !== 'string' || !customerName.trim()) {
+    throw new Error('A Customer name is required for the sign fallback');
+  }
+  fs.accessSync(fairwayLogo, fs.constants.R_OK);
+
+  const bayCount = bays.length / 2;
+  const pdf = new PDFDocument({
+    autoFirstPage: false, size: 'LETTER', margin: 48,
+    info: { Title: `${customerName} — Driving Range, ${bayCount} Bays` },
+  });
+  const chunks = [];
+  const complete = new Promise((resolve, reject) => {
+    pdf.on('data', (chunk) => chunks.push(chunk));
+    pdf.on('end', resolve);
+    pdf.on('error', reject);
+  });
   const mapping = [];
   for (const bay of bays) {
     const target = `${url.origin}/range/${bay.id}`;
     const png = await QRCode.toBuffer(target, { type: 'png', errorCorrectionLevel: 'M', margin: 4, width: 960 });
     const decodedPng = PNG.sync.read(png);
     const decoded = jsQR(new Uint8ClampedArray(decodedPng.data), decodedPng.width, decodedPng.height);
-    if (decoded?.data !== target) throw new Error(`QR verification failed for bay ${bay.bay_number}`);
+    if (decoded?.data !== target) throw new Error(`QR verification failed for bay ${bay.bay_number}${bay.bay_side}`);
     const stem = `${production ? 'production' : 'sandbox'}-bay-${String(bay.bay_number).padStart(2, '0')}${bay.bay_side}`;
-    fs.writeFileSync(path.join(outputDirectory, `${stem}.png`), png);
-    fs.writeFileSync(path.join(outputDirectory, `${stem}.svg`),
-      await QRCode.toString(target, { type: 'svg', errorCorrectionLevel: 'M', margin: 4 }));
+    if (outputDirectory) {
+      fs.writeFileSync(path.join(outputDirectory, `${stem}.png`), png);
+      fs.writeFileSync(path.join(outputDirectory, `${stem}.svg`),
+        await QRCode.toString(target, { type: 'svg', errorCorrectionLevel: 'M', margin: 4 }));
+    }
+
     if (bay.bay_side === 'A') {
       pdf.addPage();
       pdf.rect(0, 0, 612, 792).fill('#ffffff');
       pdf.image(fairwayLogo, 48, 48, { fit: [230, 154], align: 'center', valign: 'center' });
-      pdf.image(monarchLogo, 334, 48, { fit: [230, 154], align: 'center', valign: 'center' });
+      if (customerLogo) {
+        pdf.image(customerLogo, 334, 48, { fit: [230, 154], align: 'center', valign: 'center' });
+      } else {
+        pdf.fillColor('#111111').font('Helvetica-Bold').fontSize(18)
+          .text(customerName, 334, 82, { width: 230, height: 96, align: 'center', valign: 'center' });
+      }
       pdf.fillColor('#111111').font('Helvetica-Bold').fontSize(18)
         .text('AT', 288, 116, { width: 36, align: 'center' });
       pdf.fontSize(30).text('WANT FOOD OR DRINKS?', 48, 226, { width: 516, align: 'center' });
@@ -74,32 +94,65 @@ async function generateSigns({ bays, origin, outputDirectory, edition = 'sandbox
     pdf.fillColor('#111111').font('Helvetica-Bold').fontSize(42)
       .text(`BAY ${bay.bay_number}${bay.bay_side}`, x, 360, { width: 246, align: 'center' });
     pdf.image(png, x, 430, { width: 246, height: 246 });
-    mapping.push({ bay_number: bay.bay_number, bay_side: bay.bay_side,
+    mapping.push({
+      bay_number: bay.bay_number, bay_side: bay.bay_side,
       ...(production ? { customer_id: customerId, course_id: courseId } : {}),
-      url: target, qr_png: `${stem}.png`, qr_svg: `${stem}.svg`, decoded: true });
+      url: target, qr_png: `${stem}.png`, qr_svg: `${stem}.svg`, decoded: true,
+    });
   }
   pdf.end();
-  await new Promise((resolve, reject) => { stream.on('finish', resolve); stream.on('error', reject); });
+  await complete;
+  return { pdf: Buffer.concat(chunks), mapping, bayCount, production };
+}
+
+async function renderSignsPdf(options) {
+  const result = await renderSignDocument({ ...options, edition: 'production' });
+  return result.pdf;
+}
+
+async function generateSigns({
+  bays, origin, outputDirectory, edition = 'sandbox', customerId, courseId,
+  customerName = 'Customer', customerLogo,
+}) {
+  if (typeof outputDirectory !== 'string' || !outputDirectory) {
+    throw new Error('An output directory is required');
+  }
+  fs.mkdirSync(outputDirectory, { recursive: true });
+  const result = await renderSignDocument({
+    bays, origin, outputDirectory, edition, customerId, courseId, customerName, customerLogo,
+  });
+  const pdfName = result.production ? 'driving-range-installation.pdf' : 'sandbox-url-bay-signs.pdf';
+  const mappingName = result.production ? 'driving-range-bay-mapping.json' : 'sandbox-bay-mapping.json';
+  fs.writeFileSync(path.join(outputDirectory, pdfName), result.pdf);
   fs.writeFileSync(path.join(outputDirectory, mappingName), JSON.stringify({
-    environment: edition, production_printing_authorized: production, signs: mapping,
+    environment: edition, production_printing_authorized: result.production, signs: result.mapping,
   }, null, 2));
-  const heading = production ? 'Driving Range installation signs' : 'Sandbox URL review signs';
-  const description = production
-    ? 'These 26 signs contain 52 independent bay-side QR codes using permanent production URLs. Each page has A on the left and B on the right. Service availability is controlled independently by restaurant staff.'
-    : 'These 26 signs contain 52 independent bay-side QR codes using SANDBOX URLs for Monarch field testing, not production launch. Each page has A on the left and B on the right. Existing links remain side A. Printed pages intentionally omit test footers at CPO direction.';
-  fs.writeFileSync(path.join(outputDirectory, 'index.html'), `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title><h1>${heading}</h1><p>${description} <a href="${pdfName}">Download ${production ? 'installation' : 'sandbox-URL review'} PDF (26 Letter portrait pages)</a></p><ol>${mapping.map((bay) => `<li><a href="${bay.url}">Bay ${bay.bay_number}${bay.bay_side}</a> · <a href="${bay.qr_svg}">Raw QR image (not a complete sign)</a></li>`).join('')}</ol><p><a href="${mappingName}">Verified 52-side bay-to-URL register</a></p>`);
+  const heading = result.production ? 'Driving Range installation signs' : 'Sandbox URL review signs';
+  const pages = `${result.bayCount} Letter portrait pages`;
+  const description = result.production
+    ? `These ${result.bayCount} signs contain ${result.mapping.length} independent bay-side QR codes using permanent production URLs. Each page has A on the left and B on the right. Service availability is controlled independently by restaurant staff.`
+    : `These ${result.bayCount} signs contain ${result.mapping.length} independent bay-side QR codes using SANDBOX URLs for review, not production launch. Each page has A on the left and B on the right.`;
+  fs.writeFileSync(path.join(outputDirectory, 'index.html'),
+    `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title><h1>${heading}</h1><p>${description} <a href="${pdfName}">Download ${result.production ? 'installation' : 'sandbox-URL review'} PDF (${pages})</a></p><ol>${result.mapping.map((bay) => `<li><a href="${bay.url}">Bay ${bay.bay_number}${bay.bay_side}</a> · <a href="${bay.qr_svg}">Raw QR image (not a complete sign)</a></li>`).join('')}</ol><p><a href="${mappingName}">Verified ${result.mapping.length}-side bay-to-URL register</a></p>`);
   const legacyPdf = path.join(outputDirectory, 'sandbox-bay-signs.pdf');
   if (fs.existsSync(legacyPdf)) fs.unlinkSync(legacyPdf);
-  return mapping;
+  return result.mapping;
 }
 
 if (require.main === module) {
   const [fixtureFile, origin, outputDirectory, edition = 'sandbox'] = process.argv.slice(2);
-  if (!fixtureFile || !origin || !outputDirectory) throw new Error('Usage: node qr_signs.js private-fixture.json https://sandbox.web.app output-directory');
+  if (!fixtureFile || !origin || !outputDirectory) {
+    throw new Error('Usage: node qr_signs.js private-fixture.json https://sandbox.web.app output-directory');
+  }
   const fixture = JSON.parse(fs.readFileSync(fixtureFile));
-  generateSigns({ bays: fixture.bays, origin, outputDirectory, edition,
-    customerId: fixture.customer_id, courseId: fixture.range_course_id })
+  generateSigns({
+    bays: fixture.bays, origin, outputDirectory, edition,
+    customerId: fixture.customer_id, courseId: fixture.range_course_id,
+    customerName: fixture.customer_name || 'Customer',
+    customerLogo: fixture.customer_logo_path ? fs.readFileSync(path.resolve(fixture.customer_logo_path)) : null,
+  })
     .then((mapping) => console.log(`Verified ${mapping.length} ${edition} QR mappings`))
     .catch((error) => { console.error(error); process.exitCode = 1; });
 }
-module.exports = { generateSigns };
+
+module.exports = { generateSigns, renderSignsPdf };
