@@ -98,9 +98,15 @@ INC-01, including automatic inventory/menu provisioning and CUST-0002
 production qualification, was accepted by the CPO on 2026-12-01. Existing
 Placeholder Hills cart inventory was preserved; both management dashboards,
 canonical public menus and Cart-to-Restaurant navigation were verified.
-INC-02 is next. See the
-[accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done)
-and [production qualification evidence](DEPLOYMENT_GUIDE.md#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01).
+INC-02 was accepted by the CPO on 2026-12-02 after the frontend-only Hosting
+release. The approved-main candidate is live at version `60da5d4d54506472`;
+both production origins serve all 130 application files with the approved
+cache policies. The CPO confirmed Placeholder Hills identity on the Cart
+Inventory Dashboard; neutral PWA metadata, the production design-review route,
+and existing public menu behavior were verified. INC-03 is next. See the
+[accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done),
+[INC-01 qualification evidence](DEPLOYMENT_GUIDE.md#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01),
+and [INC-02 release and qualification record](DEPLOYMENT_GUIDE.md#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02).
 
 ## Historical Release Summaries
 
