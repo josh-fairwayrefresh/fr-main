@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; Program Increment execution in progress; INC-01 complete and INC-02 next
+ **Status:** Accepted working reference; Program Increment execution in progress; INC-01 and INC-02 complete; INC-03 next
 
 ---
 
@@ -68,7 +68,7 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
 | CPO decisions D-008–D-010 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility and device provisioning |
-| Program Increment execution | INC-01 complete; Placeholder Hills production qualification and CPO acceptance completed 2026-12-01; INC-02 is next |
+| Program Increment execution | INC-01 complete; INC-02 production qualification and CPO acceptance completed 2026-12-02; INC-03 is next |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -689,10 +689,10 @@ The Architect may combine related work into coherent development increments wher
 | A-02 | Establish current development baseline | New work proceeds from accepted main or a current derivative | ☒ |
 | A-03 | Reconcile preserved WIP | Legitimate unfinished work retained without restoring superseded architecture | ☒ |
 | A-04 | Reconcile relevant local documentation | No stale local record governs accepted product development | ☒ |
-| A-05 | Remove Monarch-specific Inventory fallback | Missing Customer context cannot display another Customer’s identity | ☐ |
-| A-06 | Correct shared PWA metadata | Shared metadata is Customer-neutral or correctly configurable | ☐ |
-| A-07 | Resolve design-review surface disposition | Intended use and exposure established; correction made if necessary | ☐ |
-| A-08 | Validate quick-win changes | Relevant regressions pass and accepted behavior remains intact | ☐ |
+| A-05 | Remove Monarch-specific Inventory fallback | Missing Customer context cannot display another Customer’s identity | ☒ |
+| A-06 | Correct shared PWA metadata | Shared metadata is Customer-neutral or correctly configurable | ☒ |
+| A-07 | Resolve design-review surface disposition | Intended use and exposure established; correction made if necessary | ☒ |
+| A-08 | Validate quick-win changes | Relevant regressions pass and accepted behavior remains intact | ☒ |
 
 Quick wins shall not become an extended cleanup exercise. Only demonstrated defects and immediate engineering impediments belong in this category.
 
@@ -819,7 +819,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 was completed and accepted on 2026-12-01; INC-02 is next.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 was completed and accepted on 2026-12-01; INC-02 was completed and accepted on 2026-12-02; INC-03 is next.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
