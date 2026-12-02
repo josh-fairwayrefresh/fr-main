@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowUpRight, Building2, Check, ChevronRight,
+  ArrowUpRight, Building2, Check, ChevronRight, QrCode,
   Clipboard, Download, FileDown, HardDrive, LayoutDashboard, MapPin, Upload,
   LogOut, Plus, RefreshCw, Save, Search, ShieldCheck, Users,
   Wrench, X,
@@ -10,6 +10,8 @@ import AdminUserManagement from './AdminUserManagement';
 import OtaManagement from './OtaManagement';
 import CustomerStaff from './CustomerStaff';
 import CustomerMenus from './CustomerMenus';
+import CustomerLogoEditor from './CustomerLogoEditor';
+import DrivingRangeProvisioning from './DrivingRangeProvisioning';
 import ButtonActivityReport from './ButtonActivityReport';
 import { serviceCategories } from '../lib/serviceCategories.mjs';
 import { COURSE_OPERATION_KINDS, courseOperation, courseOperationLabel } from '../lib/courseOperation.mjs';
@@ -186,10 +188,11 @@ function CustomerModal({ user, apiBaseUrl, customer, course, close, refresh }) {
     <label>Timezone<input value={form.timezone} onChange={(event) => setForm({ ...form, timezone: event.target.value })} placeholder="America/Los_Angeles" list="course-timezone-suggestions" autoComplete="off" required /><datalist id="course-timezone-suggestions">{COURSE_TIMEZONE_SUGGESTIONS.map((zone) => <option key={zone} value={zone} />)}</datalist><small>IANA timezone name used for the Course service day and reports, for example America/Los_Angeles.</small></label>
     <label>Location (City, ST)<input value={form.course_location} onChange={(event) => setForm({ ...form, course_location: event.target.value })} placeholder="San Leandro, CA" /><small>Optional. Use “City, ST” (for example San Leandro, CA). Used for the average temperature and rain in Cart Request Performance Reports.</small></label>
   </>;
-  return <div className="a-overlay"><div className="a-modal" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title"><header><h2 id="customer-modal-title">{editing ? 'Edit' : 'Add'} {isCourse ? 'course' : 'customer'}</h2><button className="a-icon" type="button" onClick={close} aria-label="Close"><X size={20} /></button></header><form className="a-form" onSubmit={submit}><Notice error={error} />{isCourse ? <>{!editing && <p className="a-modal-context">Customer: <strong>{customer.customer_name}</strong> ({customer.customer_id})</p>}{courseFields}</> : <><label>Customer name<input value={form.customer_name} onChange={(event) => setForm({ ...form, customer_name: event.target.value })} required /></label><label className="a-user-admin-toggle"><input type="checkbox" checked={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, enabled: event.target.checked } })} />SEND DAILY REPORTS TO F&amp;B DIRECTOR?</label><label>F&amp;B director email address<input type="email" value={form.daily_reports.recipient_email} required={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, recipient_email: event.target.value } })} /><small>Use the director’s actual email address, not their Fairway Refresh username.</small></label></>}<label>Comments<textarea rows="4" value={form.comments} onChange={(event) => setForm({ ...form, comments: event.target.value })} /></label><div className="a-modal-actions"><button type="button" onClick={close}>Cancel</button><PrimaryButton pending={pending} text="Save" /></div></form></div></div>;
+  return <div className="a-overlay"><div className="a-modal" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title"><header><h2 id="customer-modal-title">{editing ? 'Edit' : 'Add'} {isCourse ? 'course' : 'customer'}</h2><button className="a-icon" type="button" onClick={close} aria-label="Close"><X size={20} /></button></header><form className="a-form" onSubmit={submit}><Notice error={error} />{isCourse ? <>{!editing && <p className="a-modal-context">Customer: <strong>{customer.customer_name}</strong> ({customer.customer_id})</p>}{courseFields}</> : <><label>Customer name<input value={form.customer_name} onChange={(event) => setForm({ ...form, customer_name: event.target.value })} required /></label><label className="a-user-admin-toggle"><input type="checkbox" checked={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, enabled: event.target.checked } })} />SEND DAILY REPORTS TO F&amp;B DIRECTOR?</label><label>F&amp;B director email address<input type="email" value={form.daily_reports.recipient_email} required={form.daily_reports.enabled} onChange={(event) => setForm({ ...form, daily_reports: { ...form.daily_reports, recipient_email: event.target.value } })} /><small>Use the director’s actual email address, not their Fairway Refresh username.</small></label>{editing ? <CustomerLogoEditor user={user} apiBaseUrl={apiBaseUrl} customer={customer} /> : <p className="a-modal-context">Save the Customer first, then open Edit Customer to configure its logo.</p>}</>}<label>Comments<textarea rows="4" value={form.comments} onChange={(event) => setForm({ ...form, comments: event.target.value })} /></label><div className="a-modal-actions"><button type="button" onClick={close}>Cancel</button><PrimaryButton pending={pending} text="Save" /></div></form></div></div>;
 }
 function CustomersView({ user, apiBaseUrl, customers, refresh }) {
   const [editor, setEditor] = useState(null);
+  const [rangeEditor, setRangeEditor] = useState(null);
   return <section className="a-view">
     <PageHeading eyebrow="ACCOUNT STRUCTURE" title="Customers & Courses" id="customers-title"><button className="a-primary" type="button" onClick={() => setEditor({ customer: null, course: null })}><Plus size={16} />Add customer</button></PageHeading>
     <div className="a-customers">{customers.map(customer => <article key={customer.customer_id}>
@@ -198,10 +201,12 @@ function CustomersView({ user, apiBaseUrl, customers, refresh }) {
       <CustomerStaff user={user} apiBaseUrl={apiBaseUrl} customer={customer} />
       <div className="a-courses">{(customer.courses || []).map(course => <div className="a-course-row" key={course.course_id}>
         <button type="button" className="a-course-edit" onClick={() => setEditor({ customer, course })}><MapPin size={17} /><span><strong>{course.course_name}</strong><small>{course.course_id} · {valueOrStatus(course.timezone, course.field_status?.timezone)}</small><small>Operation: {courseOperationLabel(courseOperation(course).kind)}</small><small>Location: {course.course_location ? `${course.course_location.label} (${course.course_location.latitude}, ${course.course_location.longitude})` : 'Not set'}</small><small>Comments: {valueOrStatus(course.comments, course.field_status?.comments)}</small></span><ChevronRight size={16} /></button>
+        {courseOperation(course).kind === 'driving_range' && <button className="a-course-open-cart" type="button" aria-label={`Configure QR bays and signs for ${course.course_name}`} onClick={() => setRangeEditor({ customer, course })}><QrCode size={15} />QR bays &amp; signs</button>}
         <button className="a-course-open-cart" type="button" onClick={() => { const query = new URLSearchParams({ customer_id: customer.customer_id, course_id: course.course_id }); window.location.assign(`/?${query}`); }}>Open Cart UI <ArrowUpRight size={15} /></button>
       </div>)}{customer.courses?.length === 0 && <p>No courses configured.</p>}</div>
     </article>)}{customers.length === 0 && <div className="a-empty">No customers are configured.</div>}</div>
     {editor && <CustomerModal user={user} apiBaseUrl={apiBaseUrl} customer={editor.customer} course={editor.course} close={() => setEditor(null)} refresh={refresh} />}
+    {rangeEditor && <DrivingRangeProvisioning user={user} apiBaseUrl={apiBaseUrl} customer={rangeEditor.customer} course={rangeEditor.course} close={() => setRangeEditor(null)} />}
   </section>;
 }
 

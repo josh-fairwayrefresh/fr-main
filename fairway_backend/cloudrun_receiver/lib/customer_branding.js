@@ -209,6 +209,32 @@ async function setLogo(db, id, body, actorUid) {
   });
 }
 
+async function setLogoFromSource(db, id, body, actorUid) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== 'png_base64') ||
+      typeof body.png_base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.png_base64)) {
+    fail(400, 'invalid_input', 'Provide png_base64');
+  }
+  const source = Buffer.from(body.png_base64, 'base64');
+  validateLogoPng(source);
+  const derivative = prepareLogoPng(source);
+  return setLogo(db, id, {
+    png_base64: derivative.buffer.toString('base64'),
+    source_sha256: derivative.source_sha256,
+  }, actorUid);
+}
+
+async function clearLogo(db, id, actorUid) {
+  const now = new Date();
+  return db.runTransaction(async (tx) => {
+    const customer = await tx.get(customerRef(db, id));
+    if (!customer.exists) fail(404, 'customer_not_found', 'Customer not found');
+    const profile = { schema_version: 1, logo: null, updated_at: now, updated_by: actorUid };
+    tx.set(profileRef(db, id), profile, { merge: true });
+    return profileModel(id, profile);
+  });
+}
+
 // Read inside an existing public-menu transaction so the menu and the
 // Customer branding are resolved from one consistent snapshot.
 async function publicBranding(tx, db, id) {
@@ -240,6 +266,8 @@ module.exports = {
   publicBranding,
   publicLogo,
   publicLogoPath,
+  clearLogo,
   setLogo,
+  setLogoFromSource,
   validateLogoPng,
 };

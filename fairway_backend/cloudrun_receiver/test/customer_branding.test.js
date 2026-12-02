@@ -159,3 +159,31 @@ test('menus cannot own or override branding', async () => {
   assert.equal((await request('PATCH', `${base}/${menuId}`, { title: 'Lunch' })).statusCode, 200);
   assert.equal(Object.hasOwn((await ref.get()).data(), 'branding'), false, 'Saving a menu removes legacy menu branding');
 });
+
+test('Admin can upload and clear source artwork without deleting immutable logo history', async () => {
+  const { request } = await harness();
+  const route = '/api/v1/admin/customers/customer/branding/logo';
+  const menu = await request('POST', '/api/v1/admin/customers/customer/menus', {
+    name: 'restaurant_menu', type: 'restaurant',
+  });
+  const publicMenuPath = `/api/v1/public/menus/${menu.body.menu.slug}`;
+  const source = png(120, 60, (x, y) => (
+    x >= 20 && x < 100 && y >= 10 && y < 50 ? [20, 90, 60, 255] : [0, 0, 0, 0]
+  ));
+  const expected = branding.prepareLogoPng(source);
+  const uploaded = await request('POST', route, { png_base64: source.toString('base64') });
+  assert.equal(uploaded.statusCode, 200);
+  assert.equal(uploaded.body.logo.sha256, expected.sha256);
+  assert.equal(uploaded.body.logo.source_sha256, sha256(source));
+  const historicalUrl = uploaded.body.logo.logo_url;
+  assert.equal((await request('GET', publicMenuPath)).body.branding.logo_url, historicalUrl);
+
+  const cleared = await request('DELETE', route);
+  assert.equal(cleared.statusCode, 200);
+  assert.equal(cleared.body.logo, null);
+  assert.deepEqual((await request('GET', route)).body.logo, null);
+  assert.deepEqual((await request('GET', publicMenuPath)).body.branding, { logo_url: null });
+  const historical = await request('GET', historicalUrl);
+  assert.equal(historical.statusCode, 200);
+  assert.equal(sha256(historical.body), expected.sha256);
+});

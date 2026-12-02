@@ -53,7 +53,10 @@ const restaurantCatalog = require('./lib/restaurant_catalog');
 const crypto = require('crypto');
 const { courseOperation } = require('./lib/course_operation');
 const { RequestError, transitionRequest, completeCommandId } = require('./lib/request_lifecycle');
-const { publicBay, acceptQrRequest } = require('./lib/qr_requests');
+const {
+  publicBay, acceptQrRequest, getQrBayRegister, provisionQrBayCount,
+} = require('./lib/qr_requests');
+const { renderSignsPdf } = require('./scripts/qr_signs');
 const { generateButtonReport, ButtonReportError } = require('./lib/button_activity_report');
 const { CourseLocationError, geocodeCourseLocation } = require('./lib/course_weather');
 const {
@@ -1227,6 +1230,9 @@ function createFairwayHandlers(db, {
   }
 
   function sendAdminError(res, error) {
+    if (error instanceof RequestError) {
+      return res.status(error.status).json({ error: error.message });
+    }
     if (error instanceof operationalStorage.OperationalStorageError) {
       console.error('Customer operations unavailable:', { code: error.code });
       return res.status(error.status).json({ error: error.code, message: error.message });
@@ -1657,6 +1663,49 @@ function createFairwayHandlers(db, {
         const customerId = decodeURIComponent(brandingLogoMatch[1]);
         if (req.method === 'GET') return res.status(200).json(await customerBranding.getBranding(db, customerId));
         if (req.method === 'PUT') return res.status(200).json(await customerBranding.setLogo(db, customerId, req.body, admin.uid));
+        if (req.method === 'POST') return res.status(200).json(await customerBranding.setLogoFromSource(db, customerId, req.body, admin.uid));
+        if (req.method === 'DELETE') return res.status(200).json(await customerBranding.clearLogo(db, customerId, admin.uid));
+        return res.status(405).json({ error: 'method_not_allowed' });
+      }
+      const qrBaysMatch = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/courses\/([^/]+)\/qr-bays(?:\/(signs\.pdf))?$/);
+      if (qrBaysMatch) {
+        const customerId = decodeURIComponent(qrBaysMatch[1]);
+        const courseId = decodeURIComponent(qrBaysMatch[2]);
+        if (req.method === 'GET' && !qrBaysMatch[3]) {
+          return res.status(200).json(await getQrBayRegister(db, customerId, courseId));
+        }
+        if (req.method === 'POST' && !qrBaysMatch[3]) {
+          if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) ||
+              Object.keys(req.body).length !== 1 || !Object.hasOwn(req.body, 'bay_count') ||
+              !Number.isInteger(req.body.bay_count)) {
+            return res.status(400).json({ error: 'bay_count must be an integer' });
+          }
+          return res.status(200).json(await provisionQrBayCount(db, customerId, courseId, req.body.bay_count));
+        }
+        if (req.method === 'GET' && qrBaysMatch[3] === 'signs.pdf') {
+          const register = await getQrBayRegister(db, customerId, courseId);
+          if (register.bay_count === 0) {
+            return res.status(409).json({ error: 'Provision the permanent bay register before generating signs' });
+          }
+          const customer = await customerMenus.customerRef(db, customerId).get();
+          const branding = await customerBranding.getBranding(db, customerId);
+          const logo = branding.logo
+            ? await customerBranding.publicLogo(db, customerId, branding.logo.sha256)
+            : null;
+          const pdf = await renderSignsPdf({
+            bays: register.bays,
+            origin: 'https://app.fairwayrefresh.com',
+            customerId,
+            courseId,
+            customerName: customer.data().customer_name,
+            customerLogo: logo?.data,
+          });
+          const safeCourseId = courseId.replace(/[^A-Za-z0-9_-]/g, '-');
+          res.set('Cache-Control', 'no-store');
+          res.set('Content-Type', 'application/pdf');
+          res.set('Content-Disposition', `attachment; filename="driving-range-${safeCourseId}-signs.pdf"`);
+          return res.status(200).send(pdf);
+        }
         return res.status(405).json({ error: 'method_not_allowed' });
       }
       const assetsMatch = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/assets$/);

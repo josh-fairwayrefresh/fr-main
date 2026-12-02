@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { generateSigns } = require('../scripts/qr_signs');
+const { generateSigns, renderSignsPdf } = require('../scripts/qr_signs');
 const QRCode = require('qrcode');
 const { PNG } = require('pngjs');
 
@@ -52,14 +52,33 @@ test('52 sandbox side codes decode to unique expected URLs on 26 Letter pages', 
 
 test('review sign generator rejects production origins and duplicate/missing identities', async () => {
   await assert.rejects(generateSigns({ bays, origin: 'https://app.fairwayrefresh.com', outputDirectory: '.' }), /sandbox signs only/);
-  await assert.rejects(generateSigns({ bays: bays.slice(1), origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /52 unique/);
+  await assert.rejects(generateSigns({ bays: bays.slice(1), origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /ordered A\/B register/);
   const duplicate = bays.map((bay) => ({ ...bay }));
   duplicate[25].id = duplicate[0].id;
-  await assert.rejects(generateSigns({ bays: duplicate, origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /52 unique/);
+  await assert.rejects(generateSigns({ bays: duplicate, origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /ordered A\/B register/);
   const wrongSide = bays.map((bay) => ({ ...bay }));
   wrongSide[1].bay_side = 'A';
-  await assert.rejects(generateSigns({ bays: wrongSide, origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /52 unique/);
+  await assert.rejects(generateSigns({ bays: wrongSide, origin: 'https://fairway-refresh-sandbox-test.web.app', outputDirectory: '.' }), /ordered A\/B register/);
   await assert.rejects(generateSigns({ bays, origin: 'https://fairway-refresh-sandbox-test.web.app/path', outputDirectory: '.' }), /sandbox signs only/);
+});
+
+test('Admin PDF rendering uses the configured bay count and Customer branding fallback', async () => {
+  const configured = Array.from({ length: 6 }, (_, index) => ({
+    id: `configured-bay-${String(index + 1).padStart(15, '0')}`,
+    bay_number: Math.floor(index / 2) + 1,
+    bay_side: index % 2 ? 'B' : 'A',
+    customer_id: 'CUST-0002',
+    course_id: 'COURSE-0002',
+  }));
+  const pdf = await renderSignsPdf({
+    bays: configured,
+    origin: 'https://app.fairwayrefresh.com',
+    customerId: 'CUST-0002',
+    courseId: 'COURSE-0002',
+    customerName: 'Placeholder Hills',
+  });
+  const structure = pdf.toString('latin1');
+  assert.equal((structure.match(/\/Type \/Page\b/g) || []).length, 3);
 });
 
 test('explicit installation edition requires permanent production origin and Course mapping', async () => {

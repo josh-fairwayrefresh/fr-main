@@ -156,8 +156,15 @@ validation are recorded in the
 [2026-10-30 operational record](DEPLOYMENT_GUIDE.md#driving-range-activation-and-installed-qr-production-validation-2026-10-30).
 
 - Driving Range is its own Course asset under a Customer, alongside golf
-  Courses such as Tony Lema. All 26 bays belong to that Driving Range Course,
-  with independently identified A and B sides (52 service locations).
+  Courses such as Tony Lema. Each Driving Range Course has a property-specific
+  bay count selected in Admin when its permanent register is established. The
+  current transactional provisioning path supports 1–250 bays; each bay has
+  independently identified A and B sides. Monarch Bay's existing 26-bay,
+  52-side register remains unchanged and is not the shared-product default.
+  The INC-04 local Admin candidate implements configurable register creation
+  and printable sign export, and explicitly communicates the supported
+  1–250-bay range. Local validation is complete; production release and
+  Customer-transferability qualification remain outstanding.
   Explicit immutable-at-creation `operation_kind: driving_range` configuration
   identifies it; names, email addresses and IDs never determine behavior.
   Missing operation configuration preserves existing Cart behavior.
@@ -202,8 +209,9 @@ validation are recorded in the
   subscriptions, account entitlements or stored service state.
 - Each permanently identified bay side has its own static Fairway-hosted URL.
   In the existing sandbox, the original 26 links remain side A and side B has
-  26 additional links. Production uses a fresh permanent 52-side register
-  under its own Course, not copied sandbox identities.
+  26 additional links. Production uses each property's permanent register
+  under its own Customer and Course, not copied sandbox identities. Existing
+  Monarch Bay identities, URLs and installed signs remain unchanged.
   `qr_bays` remains the identity owner, with numeric `bay_number` and explicit
   `bay_side: A | B`. The
   anonymous mobile page uses the existing public bay availability response.
@@ -263,29 +271,30 @@ validation are recorded in the
   the active Customer restaurant menu slug (only while available), or a
   minimal acceptance acknowledgement. Private requests, account access,
   staff, endpoints and operation receipts are not public.
-- Signs use 26 US Letter portrait pages, one numbered bay per page with
-  two codes: A on the left and B on the right, white
+- Admin generates printable signs from the authoritative Customer/Course bay
+  register, not a client-supplied mapping or independent sign count. A
+  register of N bays produces N US Letter portrait pages, one numbered bay
+  per page with two codes: A on the left and B on the right, white
   background, strong contrast and comfortable printer-safe margins. A centered
-  banner reads Fairway Refresh logo / AT / Monarch Bay Golf Club logo, using
-  approved assets without distorting their proportions. Below it, centered:
+  banner reads Fairway Refresh logo / AT / the Customer's configured logo,
+  using approved assets without distorting their proportions; when no Customer
+  logo is configured, the Customer name is shown. Below it, centered:
   **WANT FOOD OR DRINKS?** (larger headline), then
   **Use your [camera icon] and point it at the code to request a server.**
   (supporting instruction, centered across two lines with a drawn camera icon),
-  then prominent side labels **BAY 1A / BAY 1B** through **BAY 26A / BAY 26B**,
+  then prominent side labels **BAY 1A / BAY 1B** through both sides of the
+  configured final bay,
   each above its large QR with a four-module white quiet zone. No extra instructions, URLs or technical information
   appear on the signs.
 - CPO-authorized Monarch testing checkpoint: sandbox review pages omit the
   **TEST — NOT FOR INSTALLATION** footer. The filename and download page
-  explicitly identify sandbox URLs. The verified mapping register contains
-  all 52 side-specific destinations; the existing 26 URLs remain side A.
-  Unmarked printed pages do not authorize production launch.
-  An installation edition must use approved permanent production URLs and
-  omit test markings, and may be generated only during authorized production
-  launch. Sandbox field-review signs are not a production installation edition.
-  The subsequent CPO-authorized production release completed Course/account
-  provisioning and permanent-URL installation signs through the same owners.
-  This does not activate Driving Range service or claim physical print/scan
-  acceptance. Existing sandbox review signs and destinations remain unchanged.
+  explicitly identify sandbox URLs.   The existing Monarch installation register contains 52 side-specific
+  destinations; its original 26 URLs remain side A. For each property,
+  Admin's printable PDF uses the currently registered permanent production
+  URLs. Exporting a PDF does not activate service, publish Hosting content,
+  record physical sign placement, or assert print/scan acceptance. Physical
+  placement and operational readiness remain CPO responsibilities. Existing
+  sandbox review signs and destinations remain unchanged.
 
 ## Admin Button Activity Report (Review Increment)
 
@@ -412,15 +421,20 @@ The current implementation and deployment status are owned by
   Inventory is a feature within Cart UI. Both use the existing Firebase Auth
   session; Inventory does not have a separate login.
 - In Admin User Management, an existing Auth user can be granted global Admin
-  access, or assigned to one Customer and selected Courses. Leaving the Course
-  selection empty means all Courses belonging to that Customer. An account
-  without a valid assignment is denied access. Fairway Refresh staff can use
-  Admin, Cart, and Inventory across all Customers and Courses; customer users
-  can use Cart and Inventory only within their Customer/Course entitlement and
-  cannot access Admin. Email naming is not an authorization rule.
-- The authoritative settings are stored in `user_access/{uid}` as schema
-  version 2: `admin`, `customer_id`, and `course_ids`. Technical validation and
-  onboarding details are owned by `docs/DEPLOYMENT_GUIDE.md`.
+  access or scoped to one Customer with explicitly selected menu dashboards and
+  request services. A menu grant authorizes its dashboard; a service grant
+  authorizes that Customer-owned request service. Neither grant implies the
+  other, and Customer membership alone grants neither. Course context does not
+  define ownership or authorization. An account without valid grants is denied
+  access. Fairway Refresh staff can use Admin, Cart, and Inventory across all
+  Customers; customer users cannot access Admin. Email naming is not an
+  authorization rule.
+- The authoritative current settings are stored in `user_access/{uid}` as
+  schema version 3: `admin`, `customer_id`, `menu_ids`, and `service_ids`.
+  Existing schema-version-2 Course grants remain legacy records requiring
+  explicit migration before editing; they are not silently converted or
+  broadened. Technical validation and onboarding details are owned by
+  `docs/DEPLOYMENT_GUIDE.md`.
 - Whenever a global administrator opens or refreshes User Management, the
   Admin UI retrieves the complete Firebase Authentication directory from the
   Admin backend and reconciles it read-only with `user_access/{uid}` by UID.
@@ -1321,6 +1335,14 @@ production evidence.
   the next menu open. Menu responses reference only the current logo; a
   previously published logo URL keeps serving its original bytes, and only
   under its own Customer.
+  The INC-04 local Admin **Customers & Courses** Customer editor implements PNG
+  logo upload, replacement and clearing of the active reference. Upload uses
+  the same deterministic derivative and Customer-owned immutable storage;
+  clearing restores the Customer-name fallback without deleting historical
+  logo bytes. Local validation is complete; production release and
+  Customer-transferability qualification remain outstanding. This
+  configuration does not publish application code or change service
+  activation.
   Cart menus replace the Customer name, menu title and LAST UPDATED lines with
   a **"PAY AT THE CART ONLY"** strip (payment-card icon) above **BROWSE BY
   CATEGORY**; the menu name remains as an accessible, visually hidden page
