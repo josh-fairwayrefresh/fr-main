@@ -25,8 +25,12 @@ window.fetch = async (input, options = {}) => {
   globalThis.fixtureRequests.push({ path, method, body, search: url.search });
   if (path.startsWith('/api/v1/public/menus/')) {
     if (path.endsWith('/archived')) return Response.json({ message: 'This menu is unavailable.' }, { status: 410 });
+    const slug = path.split('/').pop();
+    const isCartMenu = slug === 'fictional-cart';
     return Response.json({
-      customer_name: 'Fictional Customer', name: 'Fictional Restaurant', title: 'THE FICTIONAL',
+      type: isCartMenu ? 'cart' : 'restaurant',
+      restaurant_menu_slug: isCartMenu ? 'fictional-restaurant' : null,
+      customer_name: 'Fictional Customer', name: isCartMenu ? 'Fictional Cart' : 'Fictional Restaurant', title: 'THE FICTIONAL',
       subtitle: 'FICTIONAL BISTRO', footer: 'Thank you for dining with us!',
       timezone: 'America/Los_Angeles', updated_at: '2026-01-15T20:05:00Z',
       branding: { logo_url: '/icons/logo-and-name-row-banner.jpg' },
@@ -56,7 +60,8 @@ function Workspace() {
     onOpenAdmin={() => {}} onSignOut={signOut} />;
 }
 
-const publicSlug = new URLSearchParams(location.search).get('public');
+const publicSlug = new URLSearchParams(location.search).get('public')
+  || (location.pathname.startsWith('/cartmenus/') ? decodeURIComponent(location.pathname.slice('/cartmenus/'.length)) : '');
 if (!publicSlug) {
   sessionStorage.setItem('inventory-session:fictional-user:TEST-CUSTOMER:TEST-COURSE', JSON.stringify({
     session_id: 'legacy-session', pending: {}, shift, revision: 1,

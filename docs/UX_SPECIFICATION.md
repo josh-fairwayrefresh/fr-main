@@ -1347,6 +1347,14 @@ production evidence.
   future Customers. Identity, branding and content are supplied as data, not
   Customer-specific template forks or hardcoded URL translations. A reviewed
   template update takes effect across menus through normal deployment.
+- The public Restaurant Menu provides an upper-right close control when the
+  browser has a previous history entry. It returns to that entry, including
+  the Cart Menu when navigated from the Cart public page or Restaurant Menu
+  Management when opened there. The dashboard opens the standalone public
+  route in the same tab so the return action is available. Direct standalone
+  entry without prior history remains a standalone page and has no inert close
+  control. The Cart Inventory preview retains its separate close action back
+  to the mounted Inventory workspace.
 - When the same Customer has an active Restaurant Menu, its Cart Menu provides
   a direct link using that menu's registered canonical URL. The link is omitted
   when no active Restaurant Menu exists and never resolves through another

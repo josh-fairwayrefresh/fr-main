@@ -255,6 +255,10 @@ acceptance.
   verified the Cart dashboard with existing products, the empty Restaurant
   dashboard, both public URLs, and Cart-to-Restaurant navigation. This is the
   completed B-06 scope, not completion of broader B-12 qualification.
+- **Navigation integration:** The Cart Menu's Restaurant link continues to
+  resolve the active same-Customer registered slug. The Restaurant close
+  action returns through browser history; it does not add a reciprocal route
+  registry or Customer-specific navigation logic.
 - **Admin coverage:** **Complete** for menu registration, editing, permanent
   URL/alias management, and inline QR preview/PNG download. Default
   provisioning remains automatic, with the underlying reconciliation
@@ -426,11 +430,32 @@ acceptance.
 - **Transferability evidence:** The accepted CUST-0002 qualification verified
   the empty Restaurant dashboard, its Customer-specific URL, and navigation
   from the Cart Menu. Broader commercial qualification remains B-12.
+- **Navigation finding and correction:** The shared public Restaurant route
+  did not expose a close action, while the Customer-configurable Restaurant
+  dashboard opened it in a new tab; the existing Cart inventory preview was
+  the only menu surface with an X. The Restaurant dashboard now opens its
+  public route in the same tab, and the shared public template provides an
+  upper-right X on Restaurant menus when browser history has a prior page.
+  The action returns to that page (including the Cart Menu or management
+  dashboard). A direct standalone entry without prior history remains
+  standalone and does not show a nonfunctional close control. Cart preview
+  behavior is unchanged.
+- **Regression evidence:** `restaurantMenuHistory.browser.mjs` verifies
+  dashboard-to-Restaurant and Cart-to-Restaurant return navigation, direct
+  standalone rendering, and the close control's placement. The existing
+  `inventoryMenuViewer.browser.mjs` continues to verify the Cart preview X
+  returns to Inventory without losing its screen state.
 - **Admin coverage:** **Complete.** Admin manages registration and access;
   the role-based Restaurant dashboard provides catalog editing. No catalog
   population is required for technical provisioning.
 - **Remaining gap:** No material Admin gap is demonstrated. Preserve
   independent Restaurant/Cart data and the valid empty state.
+- **Cross-capability integration:** Cart public navigation uses the
+  Customer-registered Restaurant Menu slug, and the Restaurant Menu's X
+  returns through browser history rather than introducing a Customer-specific
+  route or second menu registry. The shared public template preserves direct
+  standalone access; Cart's Inventory preview close remains scoped to its
+  mounted Inventory workspace.
 - **Roadmap reference:** B-07 and B-12.
 
 ### CAP-08 — Driving Range QR service and bay-side requests

@@ -3,6 +3,7 @@ import { CreditCard, RefreshCw } from 'lucide-react';
 import { publicMenuRequest } from './lib/inventoryApi.mjs';
 import { formatPublishedAt, groupPublishedProducts } from './lib/inventoryModel.mjs';
 import { restaurantMenuHref } from './lib/publicMenuNavigation.mjs';
+import MenuCloseButton from './MenuCloseButton';
 import MenuCategoryGrid from './MenuCategoryGrid';
 // Trimmed web derivative of docs/logo_source_files/fairway-refresh/fairway-refresh-stacked-transparent.png.
 import fairwayRefreshStackedLogo from './assets/fairway-refresh-stacked-web.png';
@@ -86,8 +87,13 @@ export default function PublicMenuApp({ apiBaseUrl, slug }) {
 
   const lastUpdated = formatPublishedAt(menu?.updated_at, menu?.timezone);
   const menuName = menu?.name || menu?.course_name || 'Menu';
+  const canReturnToPreviousPage = window.history.length > 1;
 
   return <main className="public-menu-app">
+    {menu?.type === 'restaurant' && canReturnToPreviousPage && <MenuCloseButton
+      label="Close Restaurant Menu and return to previous page"
+      onClick={() => window.history.back()}
+    />}
     <div className="pm-gold-rule" />
     <header className="pm-header">
       <BrandLockup apiBaseUrl={apiBaseUrl} menu={menu} loading={!menu && status === 'loading'} />
