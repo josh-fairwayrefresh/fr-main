@@ -307,11 +307,11 @@ for the CPO to perform.
 
 ## INC-04 integration audit — local evidence and qualification readiness (2026-12-03)
 
-**State:** The local integration audit, deterministic Hosting workflow
-validation, and authenticated read-only Placeholder Hills Admin qualification
-are recorded for independent Architect review. No production correction has
-been demonstrated that requires deployment. B-12 and INC-04 closure remain
-open pending the final independent Architect disposition.
+**State at this audit checkpoint, before the final release:** The local
+integration audit, deterministic Hosting workflow validation, and authenticated
+read-only Placeholder Hills Admin qualification were recorded for independent
+Architect review. At this point no production correction had been demonstrated
+that required deployment, and B-12 and INC-04 remained open.
 
 The audit traced CAP-01 through CAP-16 using the existing Capability
 Transferability Register, each capability's authoritative owner, and its
@@ -381,13 +381,37 @@ without submitting a provisioning request or generating a report. No
 User Management deletion, credential issuance/recovery, OTA assignment,
 firmware operation, physical Device operation, or request was performed.
 
-No Customer configuration, operational history, service state, access,
-staff/user record, inventory, menu, QR identity, Device assignment, credential,
-or report configuration was changed. No CUST-0001 production data or
-operations were changed. No new correction was demonstrated that requires
-deployment. Final B-12 and INC-04 completion remain subject to independent
-Architect review under the CPO-delegated technical acceptance; no additional
-CPO acceptance gate is imposed.
+At this audit checkpoint, no Customer configuration, operational history,
+service state, access, staff/user record, inventory, menu, QR identity, Device
+assignment, credential, or report configuration was changed. No CUST-0001
+production data or operations were changed. The subsequent reviewed
+Restaurant Menu correction and final qualification are recorded below.
+
+## INC-04 Restaurant Menu close-navigation production release and closure (2026-12-03)
+
+**State:** The Lead Architect accepted the exact PR #58 candidate and preserved
+Hosting artifact. PR #58 was merged and its approved artifact was published
+without rebuilding. Production route behavior and release integrity passed
+post-release verification. Under the CPO-delegated technical acceptance,
+Placeholder Hills qualification and INC-04 are complete. The correction
+preserves standalone public menus and existing Cart Menu behavior.
+
+| Area | Production state and verification | Preservation / rollback |
+|---|---|---|
+| Source | Architect-accepted candidate `b5352fbaa362958844a27b300518d2cd4868be51`, tree `cf0f133a8a5bcaa3beff72af62e373f9d3f73866`; PR #58 merged to `main` at `635f4035e088cf478fc01c718bc555447af498e9`, with the same tree. | The exact reviewed source remains traceable from the merge commit and preserved artifact. |
+| Admin service | `fairway-admin` remains Ready at `fairway-admin-inc04-staffassign-20261203`, image `sha256:c2860776a9206ccab50148bbd477b4ce4f41b5cd524d3fa4bd54d2d26e7d49e7`, serving 100%. Unauthenticated `GET /api/v1/admin/users` returned 401; the production-origin CORS preflight returned 204. | Hosting-only release; Admin was not redeployed. The tagged `fairway-admin-inc04-20261202` revision, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, remains available. |
+| Hosting | Site `savvy-kit-496703-r5`; version `7a3c715e58668bf2`, release `1796324936754000` at `2026-12-03T19:08:56.754Z`. The preserved artifact contains 132 entries: 130 application files plus the two Firebase-managed initialization paths. | Immediate rollback version `4036f44159b175fb`, release `1796270240805000`, remains FINALIZED. Earlier approved versions remain in Hosting history. |
+| Exact artifact | Preserved at `/Users/DuplexLoop/fairway-builds/inc04-restaurant-menu-history-close-b5352fb/hosting/`. Raw manifest SHA-256 `2737b374d2a1af7bba196c1a119cecbe2cca6d9062620fd25723057d53776ea7`; gzip-upload manifest SHA-256 `245c3cb04ad3e0abdb5556b39195457c01fe75f592ce11065722b16820146158`; Hosting configuration SHA-256 `c2f058b151342d006161754003ce80705820f4c159e595219adf3a3b92030807`; artifact-manifest SHA-256 `2b5a08cdf8c1c51f23aabd5f4a270fd126b36ed36e55b53680d5df9b5b3a0b13`. | The release utility recorded the exact source identity, hashes, published version, and pre-release rollback version. Both Firebase-managed initialization files retained their existing hashes. |
+| Live integrity and routing | The authenticated release utility verified all 132 version entries and six SPA routes on `https://app.fairwayrefresh.com` and `https://savvy-kit-496703-r5.web.app`. Both origins served `/`, `/admin`, `/cartmenus/cust-0001_cart_menu`, `/cartmenus/cust-0001_restaurant_menu`, `/cartmenus/cust-0002_cart_menu`, and `/cartmenus/cust-0002_restaurant_menu`. | Existing serving configuration, cache policies, SPA rewrite, and Firebase-managed initialization files were preserved. |
+| Customer menu behavior | From the CUST-0001 Cart Menu, the Restaurant Menu link reached `/cartmenus/cust-0001_restaurant_menu`, showed Monarch Bay Golf Club / THE LANDING, and its X returned to the Cart Menu. The CUST-0002 Cart Menu showed Placeholder Hills and its existing Shots category; its Restaurant Menu displayed Placeholder Hills / `restaurant_menu`, and X returned to that Cart Menu. A standalone CUST-0002 Restaurant Menu route loaded without a nonfunctional close control. | Customer identities and routes remained isolated. Existing Cart navigation and standalone public access remain available. No menu or inventory data was changed. |
+| Other production services and data | The Admin revision remained at 100%; `fairway-button-receiver-bay-menu-1117` remained Ready at 100% and was not redeployed. No production user deletion, staff assignment, Customer setting, inventory, menu, service state, report, QR identity, device assignment, credential, or operational record was changed. | No rollback was needed. No firmware or physical Device operation occurred, and INC-05 was not started. |
+
+The current frontend is available at
+[`https://app.fairwayrefresh.com/admin`](https://app.fairwayrefresh.com/admin).
+The CPO can refresh the production application to review the corrected
+Customer-specific Restaurant Menu navigation. B-06 remains accepted; historical
+Placeholder Hills inventory content is not a preservation requirement. No
+separate user-deletion qualification or production mutation was performed.
 
 ## Current Deployment and OTA Readiness
 
@@ -400,6 +424,11 @@ dated preparation procedure and records the current production state below.
 The Customer-owned menu branding template was also released to production on
 2026-11-16; see its
 [release record](#customer-menu-branding-template--production-release-2026-11-16).
+The current INC-04 serving baseline is Admin revision
+`fairway-admin-inc04-staffassign-20261203` and Hosting version
+`7a3c715e58668bf2` from merged source `635f4035e088cf478fc01c718bc555447af498e9`;
+the [final release record](#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03)
+contains exact artifact hashes, rollback references, and live verification.
 
 ### CPO standing Customer policy
 

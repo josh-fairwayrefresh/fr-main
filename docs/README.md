@@ -122,9 +122,17 @@ Admin revision `fairway-admin-inc04-staffassign-20261203` and Hosting version
 `4036f44159b175fb` are live. The CPO accepted the deployed staff
 Course-assignment correction on 2026-12-03; intended Monarch Bay assignment
 changes remain CPO-managed, and the release did not mutate production staff
-records. Placeholder Hills qualification and overall INC-04 acceptance remain
-outstanding; no production user deletion or data mutation was performed. The approved
-property-specific Driving Range bay-count and sign-generation requirement is
+records. Placeholder Hills qualification and overall INC-04 acceptance are
+complete; no production user deletion or data mutation was performed. The
+Architect-approved Restaurant Menu history-close correction was merged through
+PR #58 at `635f4035e088cf478fc01c718bc555447af498e9` and published as Hosting
+version `7a3c715e58668bf2` (release `1796324936754000`). The accepted source
+candidate is `b5352fbaa362958844a27b300518d2cd4868be51` (tree
+`cf0f133a8a5bcaa3beff72af62e373f9d3f73866`). Both production origins serve
+the exact 132-entry artifact and six verified SPA routes. The final
+Placeholder Hills qualification and INC-04 are complete under the
+CPO-delegated technical acceptance; no production user deletion or Customer
+data mutation was performed. The approved property-specific Driving Range bay-count and sign-generation requirement is
 recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).
 See the
@@ -143,13 +151,16 @@ configuration, active Cart and Restaurant registrations, QR preview, the
 existing staff assignment, and the deployed Device/OTA status. No production
 configuration, access, inventory, staff, menu, credential, service state,
 assignment, or report was changed. The public Placeholder Hills Cart Menu
-currently shows one active Shots category. Historical inventory content is not
-a preservation requirement; B-06 acceptance remains valid and is reused
-without repeating its accepted dashboard qualification. The Cart UI requires
-a separate Course sign-in; no Course credentials or synthetic inventory were
-used. Final B-12 and INC-04 completion remain open pending independent
-Architect review under the CPO-delegated technical acceptance; no additional
-CPO acceptance gate is imposed.
+shows its existing one active Shots category. The final live route check
+verified Cart-to-Restaurant navigation and the X return for both Customers,
+including `/cartmenus/cust-0001_restaurant_menu`; the standalone Placeholder
+Hills Restaurant Menu also remains accessible. Historical inventory content
+is not a preservation requirement; B-06 acceptance remains valid and its
+accepted qualification was not repeated. The Cart UI requires a separate
+Course sign-in; no Course credentials or synthetic inventory were used. B-12
+and INC-04 are complete under the CPO-delegated technical acceptance. No
+production data was changed, and INC-05 has not commenced; see the [final
+release and closure record](DEPLOYMENT_GUIDE.md#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03).
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are
