@@ -1,6 +1,6 @@
 # Capability Transferability and Provisioning Register
 
-**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 local implementation, validation and production release are complete; its roadmap items remain incomplete pending Placeholder Hills qualification and CPO acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
+**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 implementation, validation, and production releases are complete. Authenticated read-only Placeholder Hills Admin qualification is recorded below; roadmap completion remains pending final independent Architect review under the CPO-delegated technical acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
 **Evidence baseline:** Accepted `main` at `fe77c4faf8424982424dba89deebee8d685028b9` (tree `d8911ab32e22510ac6773926cda20b6623b46a22`), the INC-04 initial and corrective production release records, and current subsystem owner documents.
 
 This is the single canonical map of released Fairway Refresh capabilities,
@@ -69,21 +69,21 @@ production qualification; this section does not mark B-12 or INC-04 complete.
 
 | Capability | Integration evidence exercised or reused | Result and remaining boundary |
 |---|---|---|
-| CAP-01 Customer/Course/service/assets | Customer-mode operational tests and [`customerOperations.emulator.js`](../fairway_backend/cloudrun_receiver/test/customerOperations.emulator.js); accepted CUST-0002 B-06 provisioning evidence | Customer-owned transaction fencing and resource behavior pass. Current Admin create/edit workflow still requires authenticated Placeholder Hills qualification. |
-| CAP-02 Customer configuration/branding | Customer branding regression tests; read-only CUST-0002 public Cart Menu inspection | Shared Customer branding and fallback remain intact. No production logo or settings were changed; authenticated Admin configuration remains unqualified. |
-| CAP-03 menu register/public menus/QR | [`qr_release.integration.js`](../fairway_backend/cloudrun_receiver/test/qr_release.integration.js); accepted B-06 menu qualification; read-only live CUST-0002 Cart Menu | Register resolution, QR mapping, isolation, and live public rendering are evidenced. No production menu or QR identity was changed; Admin registration and export remain to be checked with authenticated access. |
-| CAP-04 identity/access/staff | Accepted INC-04 User Management and staff editor regressions and PR #57 release evidence; Customer-mode staff assignment tests | Staff Course assignment and application access remain separate. No production staff or user records were changed; no user-deletion exercise was added. |
+| CAP-01 Customer/Course/service/assets | Customer-mode operational tests and [`customerOperations.emulator.js`](../fairway_backend/cloudrun_receiver/test/customerOperations.emulator.js); accepted CUST-0002 B-06 evidence; authenticated production Admin read-only inspection of the Customer, Course, menu, and staff views | The existing Customer/Course relationships and Admin edit forms were inspected; forms were canceled without saving. No production resource was created or changed. |
+| CAP-02 Customer configuration/branding | Customer branding regression tests; authenticated read-only Customer settings form and live public Cart Menu | The Customer-name branding fallback is active with no logo configured, and the daily-report setting is disabled. No setting or logo was changed. |
+| CAP-03 menu register/public menus/QR | [`qr_release.integration.js`](../fairway_backend/cloudrun_receiver/test/qr_release.integration.js); accepted B-06 menu qualification; authenticated register view and Cart QR preview; read-only live CUST-0002 Cart Menu | The active Cart and Restaurant menu registrations and stable Customer-specific routes were visible; the Cart QR preview rendered. No menu, QR identity, or route was changed, and no QR was downloaded. |
+| CAP-04 identity/access/staff | Accepted INC-04 User Management and staff editor regressions and PR #57 release evidence; Customer-mode staff assignment tests; authenticated read-only staff list | The existing staff-to-Course assignment and the distinction between operational staff and login access were visible. No staff or user record was changed; no user-deletion exercise was added. |
 | CAP-05 Cart requests/physical-button service | [`service_suspended_requests.integration.js`](../fairway_backend/cloudrun_receiver/test/service_suspended_requests.integration.js) and QR request integration | Customer-owned service state, request acceptance/suppression, history, and notification behavior pass in the isolated emulator. No physical Device was operated. |
-| CAP-06 Cart inventory/Cart Menu | Customer-mode inventory operation tests, [`customerOperations.emulator.js`](../fairway_backend/cloudrun_receiver/test/customerOperations.emulator.js), accepted B-06 qualification, and current public CUST-0002 Cart Menu | The live menu identifies Placeholder Hills and currently shows one active Shots category. B-06 remains accepted; historical inventory content is not a preservation requirement. Qualification verifies the current inventory-to-menu relationship and guards against unintended data loss. |
+| CAP-06 Cart inventory/Cart Menu | Customer-mode inventory operation tests, [`customerOperations.emulator.js`](../fairway_backend/cloudrun_receiver/test/customerOperations.emulator.js), [`inventory_api.test.js`](../fairway_backend/cloudrun_receiver/test/inventory_api.test.js) current On Cart read/no-manual-publication coverage, accepted B-06 qualification, and current public CUST-0002 Cart Menu | The live menu identifies Placeholder Hills and currently shows one active Shots category. B-06 remains accepted; historical inventory content is not a preservation requirement. The authenticated Admin link requires a separate Course sign-in, so this audit did not reopen the accepted operator-dashboard qualification or inspect inventory values. No inventory was changed or synthesized. |
 | CAP-07 Restaurant inventory/menu | [`customerAssetsRules.emulator.mjs`](../fairway_webapp/cart_operator_dashboard/test/customerAssetsRules.emulator.mjs) and accepted B-06 empty Restaurant Menu evidence | Customer service grants and backend-only writes pass; the previously qualified empty menu remains the production baseline. No Restaurant content was changed. |
 | CAP-08 Driving Range QR service | QR and suspended-service emulator integrations | Bay-to-service request mapping, isolation, lifecycle, and suspended-service behavior pass locally. No production bay, service state, or QR registration was changed. |
 | CAP-09 Cart performance reporting | [`request_reporting_emulator.js`](../fairway_backend/cloudrun_receiver/test/request_reporting_emulator.js) | Customer-owned request/report projection, exclusions, audit, and concurrent transitions pass. No production report was generated. |
 | CAP-10 Daily BevCart Reports | Existing production activation evidence for CUST-0001; current configuration record for CUST-0002 | CUST-0002 remains disabled. No report was run or sent; second-Customer delivery is not claimed or enabled. |
 | CAP-11 Cart Operator notifications | QR request emulator's preference, dispatch, and idempotency paths; existing notification tests | Shared request-scoped dispatch passes locally. No real browser push was sent or claimed for Placeholder Hills. |
-| CAP-12 fleet registry/assignment/lifecycle | Existing fleet and registry regression evidence; D-011 owner decision | No production assignment was changed. Customer-independent return, redeployment, retirement, and request-denial invariants remain INC-05 work. |
-| CAP-13 provisioning/credentials | [`credential_lifecycle_emulator.js`](../fairway_backend/cloudrun_receiver/test/credential_lifecycle_emulator.js), 8/8 passed | Concurrent, stale-generation, wrong-Device, and recoverable credential transitions pass in the isolated emulator. No production identity or credential was created, recovered, or displayed. |
-| CAP-14 firmware/runtime/diagnostics | Previously accepted firmware host/release evidence and authenticated backend tests | Shared source evidence is reused; no firmware was built for field use, flashed, or physically exercised in this audit. |
-| CAP-15 OTA/confirmation | Previously accepted OTA service, release-verification, and Admin regression evidence | Exact-release and authenticated reporting owners remain unchanged. No production OTA assignment, download, or activation occurred. |
+| CAP-12 fleet registry/assignment/lifecycle | Existing fleet and registry regression evidence; D-011 owner decision; authenticated read-only FRB-0005 record | The Placeholder Hills device remains deployed to its existing Course; no production assignment was changed. Customer-independent return, redeployment, retirement, and request-denial invariants remain INC-05 work. |
+| CAP-13 provisioning/credentials | [`credential_lifecycle_emulator.js`](../fairway_backend/cloudrun_receiver/test/credential_lifecycle_emulator.js), 8/8 passed; authenticated read-only Provision Device form | Concurrent, stale-generation, wrong-Device, and recoverable credential transitions pass in the isolated emulator. The production provisioning form was not submitted; no production identity or credential was created, recovered, or displayed. |
+| CAP-14 firmware/runtime/diagnostics | Previously accepted firmware host/release evidence and authenticated backend tests; authenticated read-only FRB-0005 record | The registry reports `1.0.0+4` as last confirmed running. No firmware was built for field use, flashed, or physically exercised in this audit. |
+| CAP-15 OTA/confirmation | Previously accepted OTA service, release-verification, and Admin regression evidence; authenticated read-only OTA status | FRB-0005 reports confirmed `1.0.0+4`, no pending release, and a 2026-12-03 check-in. No production assignment, download, or activation occurred. |
 | CAP-16 Hosting/backend/recovery | Isolated production build; [`test_hosting_release.py`](../fairway_webapp/cart_operator_dashboard/scripts/test_hosting_release.py) and [`hostingReleaseConfig.test.mjs`](../fairway_webapp/cart_operator_dashboard/test/hostingReleaseConfig.test.mjs) | The 12-test local release workflow suite covers pre-build source capture, source-change rejection, exact packaging, mocked staging/publication, rollback, managed-file preservation, and authorization gates. A clean-source build-and-package run preserved 130 files and all 107 accepted Driving Range assets; exact source and manifest identities are in the Deployment Guide. The ignored legacy `dist` remains separate and is not a production input. No live Hosting REST mutation was performed; existing release and recovery evidence remains authoritative. |
 
 The customer-owned operational regression command passed 47 tests, and the
@@ -96,14 +96,29 @@ corrections, not product-code workarounds. The previously accepted full
 frontend/browser evidence remains applicable because application source was
 unchanged.
 
-The production browser was not authenticated at `/admin`; therefore no
-authenticated Placeholder Hills Admin workflow is claimed. The CPO confirmed
-that historical Placeholder Hills inventory content is not a preservation
-requirement. B-06 acceptance remains valid. Qualification uses the current
-inventory and menu state, checking correct current rendering and protection
-against unintended data loss without restoring or comparing historical
-content. No CUST-0001 data, operations, configuration, access, service state,
-or Device assignment was touched.
+On 2026-12-03, the production Admin browser was authenticated for read-only
+Placeholder Hills qualification. The Customer and Course edit forms were
+opened and canceled; the customer-name logo fallback, disabled daily-report
+setting, active Cart and Restaurant registrations, permanent Cart route, QR
+preview, and existing staff Course assignment were inspected. The fleet record
+and OTA status showed the existing deployed FRB-0005 running `1.0.0+4`; the
+OTA view reported no pending release and a current check-in. The Provision
+Device and Reports surfaces were viewed without submitting a provisioning
+request or generating a report. No production setting, access grant, staff or
+user record, inventory, menu, QR identity, device assignment, credential,
+service state, report, or OTA target was changed. No user deletion or physical
+Device operation was performed.
+
+The public Cart Menu currently shows one active Shots category. The CPO
+confirmed that historical Placeholder Hills inventory content is not a
+preservation requirement; B-06 acceptance remains valid. Its accepted
+production dashboard/inventory/menu outcomes and the current-data integration
+tests are reused rather than repeated. The Cart UI requires a separate Course
+sign-in; no Course credentials were requested or used, and no synthetic
+inventory was created. No CUST-0001 data or operational state was changed.
+Final B-12 and INC-04 completion remain subject to independent Architect review; no
+additional CPO acceptance gate is imposed beyond the CPO-delegated technical
+acceptance.
 
 ## Capability inventory
 

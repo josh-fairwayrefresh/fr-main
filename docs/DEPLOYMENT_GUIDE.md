@@ -307,10 +307,11 @@ for the CPO to perform.
 
 ## INC-04 integration audit — local evidence and qualification readiness (2026-12-03)
 
-**State:** The local integration audit and deterministic Hosting workflow
-validation are complete for independent Architect review. No production
-correction has been demonstrated that requires deployment. Placeholder Hills
-qualification and INC-04 closure remain open.
+**State:** The local integration audit, deterministic Hosting workflow
+validation, and authenticated read-only Placeholder Hills Admin qualification
+are recorded for independent Architect review. No production correction has
+been demonstrated that requires deployment. B-12 and INC-04 closure remain
+open pending the final independent Architect disposition.
 
 The audit traced CAP-01 through CAP-16 using the existing Capability
 Transferability Register, each capability's authoritative owner, and its
@@ -356,21 +357,37 @@ artifact approval and was not staged or published.
 Read-only production inspection confirmed the public CUST-0002 Cart Menu
 identifies Placeholder Hills and currently shows one active Shots category.
 The CPO confirmed that historical Placeholder Hills inventory content is not
-a preservation requirement; B-06 acceptance remains valid. Qualification
-checks the current inventory-to-menu relationship and guards against
-unintended data loss, without restoring or comparing historical content. The
-integrated browser is unauthenticated at `/admin`, so authenticated Admin
-provisioning, staff, reporting, fleet, credential, and OTA surfaces were not
-exercised in production. Do not infer a product defect or qualification
-blocker from the prior inventory snapshot.
+a preservation requirement; B-06 acceptance remains valid. The accepted
+production dashboard/inventory/menu outcomes and existing current-data
+integration tests are reused rather than repeated. The Cart UI link requires a
+separate Course sign-in; no Course credentials were requested or used, and no
+synthetic inventory was created.
 
-No production data, service state, report configuration, access, Device
-assignment, credential, menu identity, or historical record was changed.
-CUST-0001 was not accessed for mutation, and no production report, device
-request, OTA assignment, firmware operation, or user deletion was performed.
-Independent Architect review must precede any correction deployment. The
-remaining production qualification is bounded by the D-006 preservation
-requirements and the current evidence limitations above.
+On 2026-12-03, the shared production Admin browser was authenticated for
+read-only Placeholder Hills qualification. Customers & Courses confirmed the
+existing Customer and Course, active Cart and Restaurant menu registrations,
+and stable Customer-specific Cart route. The Customer and Course edit forms
+were opened and canceled without saving. The Customer-name branding fallback
+was active, the daily-report setting was disabled, the staff list displayed
+the existing Course assignment and explicitly distinguished operational
+staffing from application login access, and the Cart QR preview rendered.
+No menu, QR identity, or route was changed or downloaded.
+
+The existing deployed Placeholder Hills Device record and Firmware OTA
+surface were inspected read-only: FRB-0005 remained assigned to its existing
+Course, reported `1.0.0+4` as confirmed, had no pending OTA release, and had
+checked in on 2026-12-03. The Provision Device and Reports surfaces were viewed
+without submitting a provisioning request or generating a report. No
+User Management deletion, credential issuance/recovery, OTA assignment,
+firmware operation, physical Device operation, or request was performed.
+
+No Customer configuration, operational history, service state, access,
+staff/user record, inventory, menu, QR identity, Device assignment, credential,
+or report configuration was changed. No CUST-0001 production data or
+operations were changed. No new correction was demonstrated that requires
+deployment. Final B-12 and INC-04 completion remain subject to independent
+Architect review under the CPO-delegated technical acceptance; no additional
+CPO acceptance gate is imposed.
 
 ## Current Deployment and OTA Readiness
 
@@ -449,9 +466,10 @@ explicitly marked `controlled_validation`; they are not normal scheduled
 deliveries. A sent record establishes dispatch, not that a recipient observed
 the email.
 
-This snapshot records the 2026-12-01 Admin/Hosting release and CUST-0002 menu
-qualification, the 2026-11-16 Customer-ownership promotion and the latest CPO
-fleet handoff, with earlier release evidence retained separately.
+This snapshot records the current 2026-12-03 INC-04 Admin/Hosting release,
+read-only CUST-0002 qualification, the 2026-11-16 Customer-ownership
+promotion, and the latest CPO fleet handoff, with dated evidence retained
+separately.
 “Last verified” means the date of the evidence,
 not continuous production monitoring. Confirm actual
 serving state and obtain release-specific authorization before production
@@ -474,9 +492,9 @@ owns the latest CPO-reported fleet runtime validation limits.
 
 | Area | Latest recorded state | Last verified / evidence limit |
 |---|---|---|
-| Current fleet firmware / runtime | CPO reports OTA 0.1 installed on field units FRB-0001, FRB-0002, FRB-0003, FRB-0004 and FRB-0006; FRB-0005 alone runs OTA 1.0 (`1.0.0+4`) on the CPO's workbench | Latest CPO report 2026-11-15. FRB-0001 and FRB-0006 lack demonstrated 900-second commissioning check-ins; runtime is unvalidated, not demonstrated failed. FRB-0004 retains prior OTA error `-140`. Earlier authenticated confirmations remain dated evidence. |
-| Production Hosting | Production site `savvy-kit-496703-r5`; live version `9c746ee7b6cb0874`, release `1796256759736000` | INC-04 approved candidate verified on both production origins across all 130 application files and configured cache policies. Immediate recovery target `60da5d4d54506472`, release `1796171471036000`; earlier finalized version `222c914e2f7b04a0`, release `1796163776447000`. See the [INC-04 release record](#inc-04-admin-customer-and-user-management--production-release-2026-12-02). |
-| Production Admin / receiver | Admin `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, and receiver `fairway-button-receiver-bay-menu-1117`, both Ready at 100% | Admin rollback revision `fairway-admin-inc01-menu` and retained `fairway-admin-report-projection-1118` tag remain available; all pre-existing tags were preserved. The receiver was not redeployed. See the [INC-04 release record](#inc-04-admin-customer-and-user-management--production-release-2026-12-02). |
+| Current fleet firmware / runtime | Latest CPO fleet report remains dated 2026-11-15; authenticated read-only Admin on 2026-12-03 confirmed Placeholder Hills FRB-0005 still reports OTA 1.0 (`1.0.0+4`) and checked in that morning | The 2026-12-03 view showed no pending OTA release for FRB-0005. The November field-unit runtime limitations remain as reported; no other Device state or assignment was changed. |
+| Production Hosting | Production site `savvy-kit-496703-r5`; live version `4036f44159b175fb`, release `1796270240805000` | Immediate rollback version `9c746ee7b6cb0874`, release `1796256759736000`, remains FINALIZED; earlier version `60da5d4d54506472` also remains FINALIZED. See the [INC-04 corrective release record](#inc-04-staff-course-assignment-correction--production-release-2026-12-03). |
+| Production Admin / receiver | Admin `fairway-admin-inc04-staffassign-20261203`, image `sha256:c2860776a9206ccab50148bbd477b4ce4f41b5cd524d3fa4bd54d2d26e7d49e7`, and receiver `fairway-button-receiver-bay-menu-1117`, both Ready at 100% | Immediate Admin rollback revision `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, remains Ready and tagged `inc04-review-20261202`; all earlier tags remain. The receiver was not redeployed. See the [INC-04 corrective release record](#inc-04-staff-course-assignment-correction--production-release-2026-12-03). |
 | CUST-0002 menu qualification | Active Cart and Restaurant menus at `/cartmenus/cust-0002_cart_menu` and `/cartmenus/cust-0002_restaurant_menu`; both management dashboards verified | CPO accepted the INC-01 qualification 2026-12-01 and reconfirmed the Cart Inventory Dashboard identity during INC-02 qualification on 2026-12-02. See the [INC-01](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01) and [INC-02](#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02) qualification records. |
 | OTA implementation | **Prototype 4.0 — CPO field-validated stable firmware baseline** (2026-11-11); per-device capability eligibility is retired in production (2026-11-15) | Published releases, immutable artifacts, device records and assignments are unchanged by this deployment. All six devices are selectable. FRB-0002 retains a pre-existing active-assignment Course mismatch, separate from capability eligibility; see the [release record](#ota-capability-gate-retirement-production-release-2026-11-15). |
 | Approved firmware / qualification | `OTA-0.1-r4` (`0.1.0+6`) is the USB bootstrap; `OTA-0.1alt-r4` (`0.1.0+7`) and `OTA-1.0-r4` (`1.0.0+4`) are approved successor identities | r4 acceptance/publication and FRB-0005 autonomous transitions are recorded in dated release evidence. Earlier r3 builds are superseded lineage, not current unaccepted candidates. No physical rollback/interrupted-download recovery qualification is inferred. |

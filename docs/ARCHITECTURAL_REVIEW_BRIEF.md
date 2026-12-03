@@ -823,12 +823,22 @@ applicable production qualification and acceptance.
 The 2026-12-03 integration audit is recorded against CAP-01 through CAP-16 in
 the Capability Transferability Register. Customer-owned emulator paths and
 the local exact-artifact Hosting workflow pass. No product correction was
-identified in those exercised paths. Placeholder Hills qualification remains
-open: authenticated Admin workflows were unavailable in the logged-out
-qualification browser. The CPO confirmed historical Placeholder Hills
+identified in those exercised paths. Authenticated read-only Admin
+qualification on 2026-12-03 confirmed the current Placeholder Hills
+Customer/Course, menu register, staff assignment, Device record, and OTA status.
+Customer and Course edit forms were canceled without saving; no production
+configuration, access, inventory, staff/user record, menu, QR identity,
+credential, service state, Device assignment, or report was changed. The
+provisioning and reporting interfaces were viewed without creating an identity
+or generating a report. The CPO confirmed historical Placeholder Hills
 inventory content is not a preservation requirement; B-06 acceptance remains
-valid. Qualification checks current inventory-to-menu behavior and protection
-against unintended data loss, without requiring historical content restoration.
+valid and its accepted dashboard qualification is reused. The Cart UI requires
+a separate Course sign-in; no Course credentials or synthetic inventory were
+used. No demonstrated correction requires deployment. The exact evidence and
+limitations are recorded in the Capability Transferability Register and
+Deployment Guide. B-12 and INC-04 remain open pending final independent
+Architect review under the CPO-delegated technical acceptance; no additional
+CPO acceptance gate is imposed.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or

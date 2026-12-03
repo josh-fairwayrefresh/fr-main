@@ -137,14 +137,19 @@ and [INC-04 corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-a
 The current INC-04 integration audit covers CAP-01 through CAP-16 in the
 [Capability Transferability Register](CAPABILITY_TRANSFERABILITY_REGISTER.md#inc-04-integration-audit--coverage-and-evidence-2026-12-03).
 Customer-owned emulator and operational regressions pass, and the deterministic
-Hosting workflow is locally validated. No production data was changed. The
-integrated browser is not authenticated for Admin. The public Placeholder
-Hills Cart Menu currently shows one active Shots category. The CPO confirmed
-historical inventory content is not a preservation requirement; B-06 acceptance
-remains valid. Qualification verifies current inventory-to-menu behavior and
-guards against unintended data loss. Production qualification and INC-04
-acceptance remain open pending independent Architect review and the remaining
-authenticated workflows recorded in the register.
+Hosting workflow is locally validated. Authenticated read-only Admin
+qualification on 2026-12-03 confirmed Placeholder Hills Customer/Course
+configuration, active Cart and Restaurant registrations, QR preview, the
+existing staff assignment, and the deployed Device/OTA status. No production
+configuration, access, inventory, staff, menu, credential, service state,
+assignment, or report was changed. The public Placeholder Hills Cart Menu
+currently shows one active Shots category. Historical inventory content is not
+a preservation requirement; B-06 acceptance remains valid and is reused
+without repeating its accepted dashboard qualification. The Cart UI requires
+a separate Course sign-in; no Course credentials or synthetic inventory were
+used. Final B-12 and INC-04 completion remain open pending independent
+Architect review under the CPO-delegated technical acceptance; no additional
+CPO acceptance gate is imposed.
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are
