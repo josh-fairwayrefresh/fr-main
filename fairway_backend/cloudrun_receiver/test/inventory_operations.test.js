@@ -53,6 +53,11 @@ async function fixture({ timezone = 'America/Los_Angeles' } = {}) {
   await course.set({ course_name: 'Synthetic Course', timezone,
     ...(customerOwned ? { type: 'cart', asset_id: courseId, service_id: courseId, course_id: 'historical-location' } : {}),
   });
+  if (customerOwned) {
+    await customer.collection('courses').doc(courseId).set({
+      course_name: 'Synthetic Course', timezone, operation_kind: 'cart',
+    });
+  }
   await customer.collection('courses').doc('course-b').set({ course_name: 'Other Course', timezone });
   if (customerOwned) {
     await customer.collection('assets').doc('course-b').set({ type: 'cart', course_name: 'Other Course', timezone });
@@ -178,14 +183,26 @@ test('staff records are customer-owned, stable, admin-managed, and never authori
 test('explicit staff assignments filter Courses, reject cross-Customer scope, and population is repeat safe', async () => {
   const f = await fixture();
   const adminPath = `/api/v1/admin/customers/${f.customerId}/staff`;
+  const drivingRangeCourseId = 'course-range';
+  await f.customer.collection('courses').doc(drivingRangeCourseId).set({
+    course_name: 'Driving Range', timezone: 'America/Los_Angeles', operation_kind: 'driving_range',
+  });
   const body = { name: 'Assigned Manager', role: 'fnb_management', active: true,
-    course_ids: ['course-a', 'course-a'], operation_id: operation() };
+    course_ids: ['course-a', drivingRangeCourseId, 'course-a'], operation_id: operation() };
   const [person, retry] = await Promise.all([
     f.ok('POST', adminPath, body, 'admin', true), f.ok('POST', adminPath, body, 'admin', true),
   ]);
   assert.deepEqual(retry, person);
-  assert.deepEqual(person.course_ids, ['course-a']);
+  assert.deepEqual(person.course_ids, ['course-a', drivingRangeCourseId]);
   assert.equal((await f.customer.collection('staff').get()).docs.filter(s => s.data().name === body.name).length, 1);
+  assert.equal((await db.collection('user_access').doc(person.staff_id).get()).exists, false,
+    'operational staff assignments do not create application login access');
+  const withoutRange = await f.ok('PATCH', `${adminPath}/${person.staff_id}`, { course_ids: ['course-a'] }, 'admin', true);
+  assert.deepEqual(withoutRange.course_ids, ['course-a']);
+  const withRangeAgain = await f.ok('PATCH', `${adminPath}/${person.staff_id}`, {
+    course_ids: ['course-a', drivingRangeCourseId],
+  }, 'admin', true);
+  assert.deepEqual(withRangeAgain.course_ids, ['course-a', drivingRangeCourseId]);
   const unassigned = await f.ok('POST', adminPath, { name: 'Unassigned', operation_id: operation() }, 'admin', true);
   assert.deepEqual(unassigned.course_ids, []);
   assert.equal((await f.ok('GET', '/staff')).staff.some(s => s.staff_id === unassigned.staff_id), false);

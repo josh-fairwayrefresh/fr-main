@@ -115,8 +115,12 @@ Customer menu controls, QR preview/download, user grouping, permission editing,
 deletion confirmations and responsive layout. The production frontend build
 verified all 107 accepted Driving Range assets. Admin revision
 `fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874` are live.
-Placeholder Hills qualification and CPO acceptance remain outstanding; no
-production user deletion or data mutation was performed. The approved
+The CPO accepted the delivered Customers & Courses and User Management
+presentation refinements. A subsequent staff Course-assignment defect has
+been corrected in a locally validated source-only candidate; it is not
+deployed and awaits independent review. Placeholder Hills qualification and
+overall INC-04 acceptance remain outstanding; no production user deletion or
+data mutation was performed. The approved
 property-specific Driving Range bay-count and sign-generation requirement is
 recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).

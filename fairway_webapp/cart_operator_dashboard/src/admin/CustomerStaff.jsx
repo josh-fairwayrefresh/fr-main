@@ -47,14 +47,14 @@ export default function CustomerStaff({ user, apiBaseUrl, customer }) {
         <label>Name<input required maxLength="160" value={name} onChange={event => setName(event.target.value)} disabled={pending} /></label>
         <label>Role<select value={role} onChange={event => setRole(event.target.value)} disabled={pending}><option value="cart_operator">Cart Operator</option><option value="fnb_management">F&B Management</option></select></label>
         <fieldset disabled={pending}><legend>Assigned Courses</legend>
-          {(customer.courses || []).map(course => <label key={course.course_id}>
+          {(customer.courses || []).map(course => <label className="a-staff-course-option" key={course.course_id}>
             <input type="checkbox" checked={courseIds.includes(course.course_id)}
               onChange={event => setCourseIds(previous => event.target.checked ? [...previous, course.course_id] : previous.filter(id => id !== course.course_id))} />
-            {course.course_name}
+            <span>{course.course_name}</span>
           </label>)}
           <p>Only assigned active staff appear in each Course&apos;s operator and audit-approver pickers. No assignment grants login access.</p>
         </fieldset>
-        <label><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} disabled={pending} />Active</label>
+        <label className="a-staff-active"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} disabled={pending} /><span>Active</span></label>
         {error && <p role="alert">{error} <button type="button" onClick={() => load().catch(reason => setError(reason.message))}>Retry list</button></p>}
         <button className="a-primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save staff'}</button>
         {editing && <button type="button" disabled={pending} onClick={() => edit()}>Add another person</button>}

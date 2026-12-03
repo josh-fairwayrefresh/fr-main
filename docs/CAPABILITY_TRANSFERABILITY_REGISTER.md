@@ -240,9 +240,11 @@ configured, or a user is entitled to it.
   Reconciliation exposes missing, invalid, and orphaned access records without
   silently granting access.
 - **Remaining gap:** No separate production user-deletion exercise was
-  performed or claimed. Normal-use CPO review and broader cross-Customer
-  qualification remain under B-04/B-12. Invitations and self-service recovery
-  are not current requirements.
+  performed or claimed. The CPO accepted the delivered Admin presentation;
+  the subsequently reported staff Course-assignment defect has a locally
+  validated source correction awaiting independent review and deployment.
+  Broader cross-Customer qualification remains under B-04/B-12. Invitations
+  and self-service recovery are not current requirements.
 - **Roadmap reference:** B-04, B-12, and C-01.
 
 ### CAP-05 — Cart request operations and physical-button service
