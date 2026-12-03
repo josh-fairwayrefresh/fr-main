@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses, User Management, and staff Course-assignment refinements. Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
+ **Status:** Accepted working reference; INC-01, INC-02, INC-03, and INC-04 are complete. The CPO accepted the INC-04 Admin refinements and delegated technical acceptance to the Lead Architect. Placeholder Hills technical qualification and the final Restaurant Menu navigation correction were completed and verified in production on 2026-12-03. INC-05 has not commenced.
 
 ---
 
@@ -73,7 +73,7 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
 | CPO decisions D-008–D-012 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, the complete Device lifecycle, and property-specific Driving Range bay registers |
-| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation, validation and production release are complete, including the approved Admin User Management lifecycle refinement; Placeholder Hills qualification and CPO acceptance remain outstanding |
+| Program Increment execution | INC-01, INC-02, INC-03, and INC-04 complete; INC-04 includes the accepted Admin User Management lifecycle refinement, reviewed Restaurant Menu navigation correction, and Placeholder Hills production qualification under the CPO-delegated technical acceptance |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -758,29 +758,31 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | ----- | ----- | ----- | ----- |
 | B-01 | Establish complete released-capability inventory | Every released capability and its provisioning requirements accounted for | ☒ |
 | B-02 | Establish Customer configuration coverage | Required configuration, ownership, defaults and dependencies identified | ☒ |
-| B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☐ |
-| B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☐ |
+| B-03 | Validate Customer/Course/service/asset relationships | Ownership and operational boundaries are coherent | ☒ |
+| B-04 | Validate cross-Customer authorization | Relevant positive and negative access checks pass through approved workflows | ☒ |
 | B-05 | Establish repeatable technical Customer provisioning | Shared Admin workflows create or reconcile modular resources through existing resource views and reconciliation actions; existing technical state is sufficient, and no additional provisioning-status surface or operation journal is required. Empty and partially configured Customers remain valid, with no commercial onboarding or activation gate. Existing normal error handling is sufficient; interrupted Customer/Course data entry may be repeated and does not require persistent operation identities, create replay, specialized retry/status controls or interruption-recovery testing | ☒ |
 | B-06 | Automatically provision Customer inventory and menus | New Customer setup establishes the existing Cart Inventory Dashboard, Restaurant Menu Inventory Dashboard and corresponding Customer-specific public menu URLs, with correct real-time inventory relationships and existing menu navigation, without manual engineering intervention or a content-population prerequisite; qualify these specific outcomes on CUST-0002 under authorization, preserve existing CUST-0002 cart inventory/configuration and CUST-0001 operations, and obtain CPO acceptance | ☒ |
-| B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☐ |
-| B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly; a property-specific Driving Range bay count creates permanent A/B identities and printable signs from the authoritative register | ☐ |
-| B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☐ |
+| B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☒ |
+| B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly; a property-specific Driving Range bay count creates permanent A/B identities and printable signs from the authoritative register | ☒ |
+| B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☒ |
 | B-10 | Validate Admin-controlled device provisioning, lifecycle and firmware deployment | Under D-010 and D-011, the CPO can administer the full Device lifecycle through the existing Admin inventory and assignment architecture, from initial provisioning through internal inventory, Customer assignment, deployment, management, return, redeployment and retirement. Identity and operational-history invariants are defined in D-011; physical hardware operations remain CPO-managed | ☐ |
-| B-11 | Identify required immediate Admin improvements | Customer logo upload/replacement/clearing and property-specific Driving Range bay registration/sign export are available through Admin, with existing resources and public behavior preserved | ☐ |
-| B-12 | Conduct Placeholder Hills technical provisioning and isolation qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys beyond B-06 are qualified on CUST-0002 production under task-specific authorization, preserving CUST-0001 operations; CPO-managed content, training and commercial launch are not prerequisites | ☐ |
+| B-11 | Identify required immediate Admin improvements | Customer logo upload/replacement/clearing and property-specific Driving Range bay registration/sign export are available through Admin, with existing resources and public behavior preserved | ☒ |
+| B-12 | Conduct Placeholder Hills technical provisioning and isolation qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys beyond B-06 are qualified on CUST-0002 production under task-specific authorization, preserving CUST-0001 operations; CPO-managed content, training and commercial launch are not prerequisites | ☒ |
 | B-13 | Establish evidence-based technical qualification recommendation | Architect reports validated technical capabilities, limitations and unresolved engineering constraints without assessing or gating commercial onboarding | ☐ |
 | B-14 | Obtain CPO acceptance of second-Customer technical qualification | CPO accepts the technical qualification evidence and disclosed limits; the CPO separately decides when to commence commercial operations | ☐ |
 
 **INC-03 acceptance:** The CPO formally accepted INC-03 and the Architect's
 recommendation to complete B-01, B-02, B-05, and C-01 without application
-changes. These roadmap items are complete. INC-04 is the current increment;
-its implementation and local verification are complete. The CPO accepted the
-delivered Customers & Courses and User Management presentation refinements.
-The subsequent staff Course-assignment defect was corrected through reviewed
-PR #57 and deployed on 2026-12-03; the CPO will make the intended production
-assignments through normal Admin use. No production staff record was changed
-by the release. Placeholder Hills qualification and overall INC-04 acceptance
-remain outstanding. The released implementation includes
+changes. These roadmap items are complete. INC-04 implementation, validation,
+Placeholder Hills qualification, and production release are complete. The
+CPO accepted the delivered Customers & Courses and User Management
+presentation refinements. The staff Course-assignment defect was corrected
+through reviewed PR #57 and deployed on 2026-12-03; intended Monarch Bay
+assignment changes remain CPO-managed, and no production staff record was
+changed by either release. The Architect accepted the Restaurant Menu
+navigation correction and exact Hosting artifact for PR #58; the merged and
+deployed result completed B-12 and INC-04 under the CPO-delegated technical
+acceptance. The released implementation includes
 Customer-grouped Admin User Management and permanent
 Authentication/access-record deletion under the existing identity and
 authorization owners; CAP-04 records its coverage. Preserve B-05's accepted
@@ -812,18 +814,31 @@ revision `fairway-admin-inc04-staffassign-20261203`, image
 `sha256:c2860776a9206ccab50148bbd477b4ce4f41b5cd524d3fa4bd54d2d26e7d49e7`,
 and Hosting version `4036f44159b175fb`, release `1796270240805000`.
 Production verification was read-only; no production user deletion,
-assignment change, or data mutation was performed. Placeholder Hills
-qualification and overall INC-04 acceptance remain open. See the [initial
+assignment change, or data mutation was performed. See the [initial
 deployment record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02)
 and [corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignment-correction--production-release-2026-12-03)
 for exact image/release identities and artifact evidence.
-B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
-applicable production qualification and acceptance.
+
+The final reviewed PR #58 candidate `b5352fbaa362958844a27b300518d2cd4868be51`
+(tree `cf0f133a8a5bcaa3beff72af62e373f9d3f73866`) was merged at
+`635f4035e088cf478fc01c718bc555447af498e9` and published as Hosting version
+`7a3c715e58668bf2`, release `1796324936754000`. The exact source-to-artifact
+hashes, rollback reference, and post-release verification are recorded in the
+[final Deployment Guide record](DEPLOYMENT_GUIDE.md#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03).
+Both production origins served all 132 verified version entries and six SPA
+routes. From each Customer's public Cart Menu, its Restaurant Menu opened with
+the correct Customer identity and the X returned to the originating Cart Menu.
+The CUST-0001 route displayed Monarch Bay Golf Club / THE LANDING; CUST-0002
+displayed Placeholder Hills / `restaurant_menu` and retained its existing
+Shots category. The standalone public Restaurant route remains usable without
+a nonfunctional close control. B-03, B-04, B-07–B-09, B-11, and B-12 are
+complete. B-06 remains accepted; no historical Placeholder Hills inventory
+preservation requirement was introduced. No production user deletion,
+Customer data mutation, device operation, or firmware operation occurred.
 
 The 2026-12-03 integration audit is recorded against CAP-01 through CAP-16 in
 the Capability Transferability Register. Customer-owned emulator paths and
-the local exact-artifact Hosting workflow pass. No product correction was
-identified in those exercised paths. Authenticated read-only Admin
+the local exact-artifact Hosting workflow pass. Authenticated read-only Admin
 qualification on 2026-12-03 confirmed the current Placeholder Hills
 Customer/Course, menu register, staff assignment, Device record, and OTA status.
 Customer and Course edit forms were canceled without saving; no production
@@ -834,11 +849,14 @@ or generating a report. The CPO confirmed historical Placeholder Hills
 inventory content is not a preservation requirement; B-06 acceptance remains
 valid and its accepted dashboard qualification is reused. The Cart UI requires
 a separate Course sign-in; no Course credentials or synthetic inventory were
-used. No demonstrated correction requires deployment. The exact evidence and
-limitations are recorded in the Capability Transferability Register and
-Deployment Guide. B-12 and INC-04 remain open pending final independent
-Architect review under the CPO-delegated technical acceptance; no additional
-CPO acceptance gate is imposed.
+used. The Architect-reviewed Restaurant Menu correction was then deployed
+from its exact preserved artifact. Live verification confirmed the
+Customer-specific Cart-to-Restaurant navigation and history-based return for
+both Customers, with standalone public access and existing Cart behavior
+preserved. The exact deployment evidence and qualification boundaries are in
+the Capability Transferability Register and Deployment Guide. B-12 and
+INC-04 are complete under the CPO-delegated technical acceptance. B-10 and
+D-011 remain assigned to INC-05; no INC-05 implementation was commenced.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or
@@ -944,7 +962,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the current increment; local implementation, validation and production release are complete, while Placeholder Hills qualification and CPO acceptance remain outstanding.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is complete following reviewed production release and Placeholder Hills technical qualification on 2026-12-03. INC-05 remains the next planned increment and has not commenced.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |
