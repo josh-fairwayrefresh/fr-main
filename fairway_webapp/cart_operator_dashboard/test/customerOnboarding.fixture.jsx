@@ -8,10 +8,16 @@ const customers = [{
   courses: [{
     course_id: 'COURSE-TEST', course_name: 'Existing Course', timezone: 'America/Los_Angeles',
     operation_kind: 'cart', comments: null, course_location: null,
+  }, {
+    course_id: 'COURSE-RANGE-TEST', course_name: 'Driving Range', timezone: 'America/Los_Angeles',
+    operation_kind: 'driving_range', comments: null, course_location: null,
   }],
   services: [{
     service_id: 'COURSE-TEST', course_id: 'COURSE-TEST',
     name: 'Existing Course', course_name: 'Existing Course',
+  }, {
+    service_id: 'COURSE-RANGE-TEST', course_id: 'COURSE-RANGE-TEST',
+    name: 'Driving Range', course_name: 'Driving Range',
   }],
 }, {
   customer_id: 'CUST-OTHER', customer_name: 'Other fixture Customer', comments: null,
@@ -35,6 +41,13 @@ const menusByCustomer = {
     public_url: 'https://app.fairwayrefresh.com/cartmenus/cust-other_other_cart',
     aliases: ['legacy_other_cart'], asset_id: 'ASSET-OTHER',
   }],
+};
+const staffByCustomer = {
+  'CUST-TEST': [{
+    staff_id: 'STAFF-TEST', name: 'Range Operator', role: 'cart_operator', active: true,
+    course_ids: ['COURSE-TEST'],
+  }],
+  'CUST-OTHER': [],
 };
 const qrPngBytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAAAklEQVR4AewaftIAAAYvSURBVO3BUW4du7YgwUxiz3/K2eeTIAyUVJBMv9srwv7DGJcsxrhoMcZFizEuWoxx0Yc/ULmp4onKGxVPVE4VT1R2FW+oPKl4Q+Wmit1ijIsWY1y0GOOixRgXffiiit+g8kbFE5WTyk9QeaJyqtipfEXFE5VdxZOK36LyZDHGRYsxLlqMcdGHl1TeqPgJKm9UvKGyq/ibVJ5U/ASVNyq+azHGRYsxLlqMcdFijIs+/B+hsqs4qXyXyqniicqTiicVJ5VTxU7lpLKr+NctxrhoMcZFizEu+vA/rOKksqv4ioqdyqniicqTiv9fLMa4aDHGRYsxLlqMcdGHlyr+poqdyhsVO5WvqNhVvFGxUzmpPKk4qfyEir9lMcZFizEuWoxx0YcvUrlJZVdxUnmisqs4qTxROVXsVE4VTypOKr9B5abFGBctxrhoMcZFizEu+vAHFf+aip3KqeJfp7Kr+Jsq/iWLMS5ajHHRYoyLFmNc9OEPVJ5UvKHyRsUTlV3FT1HZVZxUnlT8BJXfovKk4icsxrhoMcZFizEu+vCSypOKU8VPqDipPKnYqZwqTio/QWVXcVJ5o2KncqrYqXxFxU7lScWTxRgXLca4aDHGRYsxLvrwBypPKm5SOVU8UdlVfEXFTuWJyk+p+FtUThU7lVPFTuVUsVuMcdFijIsWY1z04Q8qTiq/QeUrKnYVJ5VdxROVNypOKruKJypfobKrOKl8l8obFSeVXcWTxRgXLca4aDHGRYsxLvrwBypvqOwqTiq7ipPKE5U3Kt5Q2amcKnYqP6Vip3KqeKLypOKksqt4onKq2C3GuGgxxkWLMS768JLKqWKncqrYqfyUiicqP6HipLKrOKnsKr5C5YnKb6l4UrFTebIY46LFGBctxrhoMcZFH76oYqfyhsqu4o2KJyqniicqT1ROFU8qdiqnit9SsVN5Q+VUsat4shjjosUYFy3GuOjDSxVvVOxUThVPVE4V36XyFRVPVHYVv6XiicobKqeKXcVJZVfxZDHGRYsxLlqMcdFijIs+vKRyqthVnFR2FSeVN1R2FSeVXcVXqOwqThVPVHYVb6icKn6Lyq7iJyzGuGgxxkWLMS5ajHHRh5cqfoLKqeKJyqniScVO5VTxhsqTiicqp4onKruKk8q/ZDHGRYsxLlqMcdGHX6RyqnhD5Seo7Cp+SsUTlScVJ5UnFTuVU8VO5Q2VU8V3Lca4aDHGRYsxLlqMcZH9h4PKGxVPVN6o2KmcKnYqTyq+QuVJxXepnCqeqNxUcVLZVTxZjHHRYoyLFmNc9OEPKn5LxRsqT1R2FW+o/BaVN1R2FSeVXcUbKqeKncqpYqdyqtgtxrhoMcZFizEuWoxx0Yc/ULmp4knFE5UnFW9UvFGxU/mKip3KGyq7iq9QeaKyq3iyGOOixRgXLca46MMXVfwGlZ+i8qTib1E5VewqvkLlJ1T8lorvWoxx0WKMixZjXLQY46IPL6m8UfFGxU7lt1T8hIrfUnFS2an8loqfsBjjosUYFy3GuGgxxkUf/odUPFF5UnFS+a6Kk8qTiicqb1Q8UTlV7FROFd+1GOOixRgXLca46MP/EJUnFT+h4idUnFROFU9UdhVPVL5C5btUThW7xRgXLca4aDHGRYsxLvrwUsXfpLKreEPlScUTlVPFk4qdyqnijYrvqvgKle+qeLIY46LFGBctxrjowxep/EtUnlQ8qTipnCqeqOwqTiq7iq9Q+a6Kk8qTiicVJ5VdxZPFGBctxrhoMcZFizEusv8wxiWLMS5ajHHRYoyL/h9c6gJoH/pnYQAAAABJRU5ErkJggg=='), character => character.charCodeAt(0));
 const users = [
@@ -67,7 +80,18 @@ window.fetch = async (input, options = {}) => {
   const body = options.body ? JSON.parse(options.body) : null;
   window.onboardingCalls.push({ path, method, body, search: url.search });
   if (method === 'GET' && path === '/api/v1/admin/fleet') return Response.json({ customers, devices: [] });
-  if (method === 'GET' && path.endsWith('/staff')) return Response.json({ staff: [] });
+  const customerStaff = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/staff$/);
+  if (method === 'GET' && customerStaff) {
+    return Response.json({ staff: staffByCustomer[decodeURIComponent(customerStaff[1])] || [] });
+  }
+  const staffMember = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/staff\/([^/]+)$/);
+  if (method === 'PATCH' && staffMember) {
+    const members = staffByCustomer[decodeURIComponent(staffMember[1])] || [];
+    const person = members.find(item => item.staff_id === decodeURIComponent(staffMember[2]));
+    if (!person) return failure(404, 'staff_not_found');
+    Object.assign(person, body);
+    return Response.json({ staff: person });
+  }
   const customerMenus = path.match(/^\/api\/v1\/admin\/customers\/([^/]+)\/menus$/);
   if (method === 'GET' && customerMenus) {
     return Response.json({ menus: menusByCustomer[customerMenus[1]] || [] });

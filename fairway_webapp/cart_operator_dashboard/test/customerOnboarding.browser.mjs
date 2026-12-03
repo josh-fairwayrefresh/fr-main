@@ -337,6 +337,63 @@ test('Customer onboarding and menu controls remain scoped and responsive', { tim
       await page.setViewportSize({ width, height: 1000 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `no overflow at ${width}px`);
     }
+
+    for (const width of [375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const navigation = page.locator(width <= 700 ? '.a-mobile-nav' : '.a-sidebar nav');
+      await navigation.getByRole('button', { name: 'Customers & Courses' }).click();
+      const customerCard = page.locator('.a-customers > article').filter({ hasText: 'Onboarding fixture Customer' });
+      const staffToggle = customerCard.getByRole('button', { name: 'Staff list · Onboarding fixture Customer' });
+      if (await staffToggle.getAttribute('aria-expanded') !== 'true') await staffToggle.click();
+      const staffEditor = customerCard.locator('form');
+      await customerCard.getByRole('button', { name: 'Range Operator · Cart Operator' }).waitFor();
+      const courseOption = staffEditor.locator('.a-staff-course-option').filter({ hasText: 'Driving Range' });
+      const activeOption = staffEditor.locator('.a-staff-active');
+      const [courseInput, courseName, activeInput, activeName] = await Promise.all([
+        courseOption.locator('input').boundingBox(),
+        courseOption.locator('span').boundingBox(),
+        activeOption.locator('input').boundingBox(),
+        activeOption.locator('span').boundingBox(),
+      ]);
+      assert.ok(courseInput && courseName && activeInput && activeName);
+      for (const [label, input, text] of [
+        ['Driving Range', courseInput, courseName], ['Active', activeInput, activeName],
+      ]) {
+        assert.ok(Math.abs(input.width - 16) < 1 && Math.abs(input.height - 16) < 1,
+          `${label} checkbox is 16px at ${width}px`);
+        assert.ok(text.x >= input.x + input.width + 7, `${label} text sits next to its checkbox at ${width}px`);
+        assert.ok(Math.abs(input.y + input.height / 2 - (text.y + text.height / 2)) < 2,
+          `${label} checkbox aligns with its text at ${width}px`);
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
+        `staff editor has no horizontal overflow at ${width}px`);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const staffCustomer = page.locator('.a-customers > article').filter({ hasText: 'Onboarding fixture Customer' });
+    const drivingRange = staffCustomer.locator('.a-staff-course-option').filter({ hasText: 'Driving Range' }).locator('input');
+    assert.equal(await drivingRange.isChecked(), false);
+    await staffCustomer.getByRole('button', { name: 'Range Operator · Cart Operator' }).click();
+    await drivingRange.check();
+    await staffCustomer.getByRole('button', { name: 'Save staff' }).click();
+    await staffCustomer.locator('li small').filter({ hasText: 'Existing Course, Driving Range' }).waitFor();
+    const assignmentPath = '/api/v1/admin/customers/CUST-TEST/staff/STAFF-TEST';
+    const addedAssignment = (await calls(`call => call.method === 'PATCH' && call.path === '${assignmentPath}'`))[0];
+    assert.deepEqual(addedAssignment.body, {
+      name: 'Range Operator', role: 'cart_operator', active: true,
+      course_ids: ['COURSE-TEST', 'COURSE-RANGE-TEST'],
+    });
+    await staffCustomer.getByRole('button', { name: 'Range Operator · Cart Operator' }).click();
+    const editableRange = staffCustomer.locator('.a-staff-course-option').filter({ hasText: 'Driving Range' }).locator('input');
+    assert.equal(await editableRange.isChecked(), true);
+    await editableRange.uncheck();
+    await staffCustomer.getByRole('button', { name: 'Save staff' }).click();
+    await staffCustomer.locator('li small').filter({ hasText: /^Existing Course$/ }).waitFor();
+    const assignments = await calls(`call => call.method === 'PATCH' && call.path === '${assignmentPath}'`);
+    assert.deepEqual(assignments.map(call => call.body.course_ids), [
+      ['COURSE-TEST', 'COURSE-RANGE-TEST'],
+      ['COURSE-TEST'],
+    ]);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

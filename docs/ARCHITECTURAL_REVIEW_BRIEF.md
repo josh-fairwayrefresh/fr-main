@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production release is deployed, while Placeholder Hills qualification and CPO acceptance remain outstanding
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses and User Management presentation refinements. A locally validated staff Course-assignment correction awaits independent review and is not deployed; Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
 
 ---
 
@@ -777,10 +777,12 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 **INC-03 acceptance:** The CPO formally accepted INC-03 and the Architect's
 recommendation to complete B-01, B-02, B-05, and C-01 without application
 changes. These roadmap items are complete. INC-04 is the current increment;
-its implementation and local verification are complete, while production
-qualification and CPO acceptance remain outstanding. The approved release is
-deployed to production; this does not complete the outstanding production
-qualification or CPO acceptance. The released implementation includes
+its implementation and local verification are complete. The CPO accepted the
+delivered Customers & Courses and User Management presentation refinements.
+A subsequent staff Course-assignment defect has a locally validated,
+source-only correction awaiting independent review; it is not deployed. The
+approved release remains deployed to production, while Placeholder Hills
+qualification and overall INC-04 acceptance remain outstanding. The released implementation includes
 Customer-grouped Admin User Management and permanent
 Authentication/access-record deletion under the existing identity and
 authorization owners; CAP-04 records its coverage. Preserve B-05's accepted
@@ -802,6 +804,9 @@ Driving Range assets. The accepted source is deployed at `main` commit
 `25e787dfec23a6176886d05c5ae6b08c05b6af04` (tree
 `a725b476753a365d937a821a4aa329756e739496`), with Admin revision
 `fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874`.
+The corrective patch's customer-owned and legacy backend suites, focused
+staff-editor browser regression at 375, 768 and 1440 pixels, and production
+frontend build pass; no production deployment or mutation was performed.
 Production verification was read-only; no production user deletion or data
 mutation was performed. See the [deployment record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--production-release-2026-12-02)
 for exact image/release identities and artifact evidence.

@@ -508,7 +508,8 @@ function staffCourseIds(value) {
 }
 
 async function validateStaffCourses(transaction, db, customerId, courseIds) {
-  const courses = await Promise.all(courseIds.map((id) => transaction.get(courseRef(db, customerId, id))));
+  const courses = await Promise.all(courseIds.map((id) =>
+    transaction.get(coursesCollection(db, customerId).doc(id))));
   if (courses.some((course) => !course.exists)) {
     fail(400, 'invalid_staff_courses', 'Assign only existing Courses belonging to this Customer');
   }
