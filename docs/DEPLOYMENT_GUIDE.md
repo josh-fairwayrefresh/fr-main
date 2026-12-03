@@ -339,6 +339,20 @@ files, and verified all 107 accepted Driving Range assets. The legacy ignored
 production build. No live Hosting REST transaction or production deployment
 was performed to validate this tooling.
 
+The clean-source build-and-package command was then exercised on source commit
+`7e77476af6d6fa92aa35c4883f1b47c4519ffcdc`, tree
+`bbb3de0d3ccba9f747140552a07286cdbb01ad16`. The exact 130-file artifact was
+preserved at
+`/Users/DuplexLoop/fairway-builds/inc04-integration-hosting-workflow-20261203/hosting/`
+and passed `verify-artifact`. Raw manifest SHA-256:
+`b6538a6a9e5495b8fd2f3f6aadb67d7adce168e3602b1e58e0651ee220931905`;
+gzip-upload manifest SHA-256:
+`739a3a5966c6ed9fdfa56b99a079972f75e7b36c969b1389ff8a6171182628ca`;
+Hosting configuration SHA-256:
+`c2f058b151342d006161754003ce80705820f4c159e595219adf3a3b92030807`.
+This is preserved local validation evidence only; it has not received exact
+artifact approval and was not staged or published.
+
 Read-only production inspection confirmed the public CUST-0002 Cart Menu
 identifies Placeholder Hills and currently shows one active Shots category.
 The CPO confirmed that historical Placeholder Hills inventory content is not
