@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses and User Management presentation refinements. The corrective staff Course-assignment patch is also deployed; Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses, User Management, and staff Course-assignment refinements. Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
 
 ---
 
@@ -48,6 +48,11 @@ All work remains governed by:
 * `docs/ENGINEERING_GUIDE.md`  
 * `docs/Continuous_improvement_Kaizen_1.0.md`  
 * Applicable canonical specification and operational documents.
+
+All architectural and engineering decisions not explicitly made by the CPO
+are governed by the current canonical Kaizen. This Brief records the
+Program-specific objectives, review areas, acceptance criteria, and roadmap;
+it references rather than restates Kaizen engineering principles.
 
 Permanent engineering decisions shall be incorporated into their designated owner documents as the corresponding development increments are completed.
 
@@ -254,20 +259,12 @@ register. This technical limit reflects the 500-side-record Firestore
 transaction bound and is not a property-independent default. Any need to
 exceed it requires a separately reviewed provisioning design.
 
-# **4\. Governing Architectural Principles**
+# **4\. Governing Engineering Decisions**
 
-Every review area shall be evaluated against the following six principles.
-
-| ID | Principle | Principal acceptance question |
-| ----- | ----- | ----- |
-| P-01 | Modularity | Can capabilities be developed, maintained and modified without unnecessary effects on unrelated functionality? |
-| P-02 | Transferability | Does every released capability become available to every applicable new Customer without software changes? |
-| P-03 | Single Source of Truth | Does every consequential state, parameter, configuration and behavior have one authoritative owner? |
-| P-04 | Isolation | Are Customer data, permissions and operations protected from other Customers and development activity? |
-| P-05 | Operational Independence | Can the CPO provision and administer the product without relying on a development agent to reconstruct routine workflows? |
-| P-06 | Scalability | Can the architecture and operating model support more than 100 courses without disproportionate engineering or administrative effort? |
-
-These principles supplement, rather than replace, the canonical Kaizen principles.
+Apply the current canonical Kaizen to architectural and engineering decisions
+that the CPO has not explicitly made. The review areas and acceptance criteria
+below are Program-specific; they do not establish a competing set of engineering
+principles.
 
 ## **4.1 Architectural Review Standards**
 
@@ -822,6 +819,26 @@ and [corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignme
 for exact image/release identities and artifact evidence.
 B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
 applicable production qualification and acceptance.
+
+The 2026-12-03 integration audit is recorded against CAP-01 through CAP-16 in
+the Capability Transferability Register. Customer-owned emulator paths and
+the local exact-artifact Hosting workflow pass. No product correction was
+identified in those exercised paths. Authenticated read-only Admin
+qualification on 2026-12-03 confirmed the current Placeholder Hills
+Customer/Course, menu register, staff assignment, Device record, and OTA status.
+Customer and Course edit forms were canceled without saving; no production
+configuration, access, inventory, staff/user record, menu, QR identity,
+credential, service state, Device assignment, or report was changed. The
+provisioning and reporting interfaces were viewed without creating an identity
+or generating a report. The CPO confirmed historical Placeholder Hills
+inventory content is not a preservation requirement; B-06 acceptance remains
+valid and its accepted dashboard qualification is reused. The Cart UI requires
+a separate Course sign-in; no Course credentials or synthetic inventory were
+used. No demonstrated correction requires deployment. The exact evidence and
+limitations are recorded in the Capability Transferability Register and
+Deployment Guide. B-12 and INC-04 remain open pending final independent
+Architect review under the CPO-delegated technical acceptance; no additional
+CPO acceptance gate is imposed.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or

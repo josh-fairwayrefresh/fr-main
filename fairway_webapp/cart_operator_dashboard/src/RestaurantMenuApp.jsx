@@ -81,7 +81,7 @@ export default function RestaurantMenuApp({ user, apiBaseUrl, customer, menu, is
       {status === 'loading' && <p role="status">Loading menu…</p>}
       {status === 'ready' && <>
         <div className="inv-catalog-actions"><button className="inv-secondary" type="button" disabled={busy} onClick={() => setCategoryEditor(true)}><PackagePlus size={16} />Add Category</button><button className="inv-primary" type="button" disabled={busy} onClick={() => setEditor({ product: null })}>+ Add Product</button>
-          {menu.public_url && <a className="inv-secondary" href={menu.public_url} target="_blank" rel="noreferrer">View public menu</a>}</div>
+          {menu.public_url && <a className="inv-secondary" href={menu.public_url}>View public menu</a>}</div>
         <nav className="inv-category-filters" aria-label="Filter menu by category"><button className={`inv-category-filter ${selectedCategory === 'all' ? 'active' : ''}`} type="button" onClick={() => setSelectedCategory('all')}>All Products <span>{products.length}</span></button>
           {categories.map(category => <div className="inv-category-filter-group" key={category.category_id}><button className={`inv-category-filter ${selectedCategory === category.name ? 'active' : ''}`} type="button" onClick={() => setSelectedCategory(category.name)}>{category.name}</button><button className="inv-category-manage-trigger" type="button" aria-label={`Manage ${category.name} category`} onClick={() => setCategoryManager(category)}><Settings size={13} /></button></div>)}
         </nav>

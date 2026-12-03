@@ -316,9 +316,22 @@ Build the simplest durable architecture that satisfies the product requirement.
 
 Each behavior and state shall have one authoritative owner and one source of truth.
 
-Compose features from bounded capabilities through explicit interfaces. Do not duplicate shared behavior or extend intertwined workflows, competing state, hidden coupling, or workaround architecture.
+The existing Fairway Refresh architecture and capabilities are the mandatory
+starting point for development. Understand, reuse, compose, and extend them
+through their authoritative owners and established interfaces. Replacement,
+duplication, or bypass requires demonstrated architectural justification and
+explicit CPO approval before implementation. Independent architectural reviews
+shall apply the same standard and trace existing owners, interfaces, and
+operational dependencies before recommending an alternative.
 
-When an architectural defect is locally correctable within the established architecture and authorized objective, correct it and continue.
+Compose features from bounded capabilities through explicit interfaces. Do not
+duplicate shared behavior or extend intertwined workflows, competing state,
+hidden coupling, or workaround architecture.
+
+When an architectural defect is locally correctable within the established
+architecture and authorized objective, correct it and continue. This standard
+does not restrict ordinary authorized defect correction or refactoring that
+preserves the established architecture.
 
 When correction requires a material architectural, canonical, scope, risk, or authorization decision, surface it rather than building around it.
 

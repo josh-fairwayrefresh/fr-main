@@ -161,10 +161,11 @@ validation are recorded in the
   current transactional provisioning path supports 1–250 bays; each bay has
   independently identified A and B sides. Monarch Bay's existing 26-bay,
   52-side register remains unchanged and is not the shared-product default.
-  The INC-04 local Admin candidate implements configurable register creation
-  and printable sign export, and explicitly communicates the supported
-  1–250-bay range. Local validation is complete; production release and
-  Customer-transferability qualification remain outstanding.
+  INC-04 deployed configurable register creation and printable sign export,
+  and explicitly communicates the supported 1–250-bay range. The production
+  release is recorded in the
+  [Deployment Guide](./DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02);
+  second-Customer qualification remains outstanding under B-08/B-12.
   Explicit immutable-at-creation `operation_kind: driving_range` configuration
   identifies it; names, email addresses and IDs never determine behavior.
   Missing operation configuration preserves existing Cart behavior.
@@ -472,9 +473,10 @@ The current implementation and deployment status are owned by
   deletion is incomplete, the UI reports the failure and the directory
   reconciliation exposes the remaining state; no success is implied.
 - The CPO accepted production User Management reconciliation and the
-  Customer/Course user-access workflow on 2026-10-13. Permanent deletion and
-  Customer-grouped presentation are part of the current INC-04 local
-  implementation candidate and are not production-qualified.
+  Customer/Course user-access workflow on 2026-10-13. Customer-grouped
+  presentation and permanent deletion were deployed through INC-04. The CPO
+  accepted the delivered Admin presentation refinements; no separate
+  user-deletion qualification exercise was performed or claimed.
 - Course assignment is the shared entitlement for Cart Operations and
    Inventory. Inventory has no separate membership or user class. An assigned
    user can view, add, edit, move and archive products for
@@ -1345,6 +1347,14 @@ production evidence.
   future Customers. Identity, branding and content are supplied as data, not
   Customer-specific template forks or hardcoded URL translations. A reviewed
   template update takes effect across menus through normal deployment.
+- The public Restaurant Menu provides an upper-right close control when the
+  browser has a previous history entry. It returns to that entry, including
+  the Cart Menu when navigated from the Cart public page or Restaurant Menu
+  Management when opened there. The dashboard opens the standalone public
+  route in the same tab so the return action is available. Direct standalone
+  entry without prior history remains a standalone page and has no inert close
+  control. The Cart Inventory preview retains its separate close action back
+  to the mounted Inventory workspace.
 - When the same Customer has an active Restaurant Menu, its Cart Menu provides
   a direct link using that menu's registered canonical URL. The link is omitted
   when no active Restaurant Menu exists and never resolves through another

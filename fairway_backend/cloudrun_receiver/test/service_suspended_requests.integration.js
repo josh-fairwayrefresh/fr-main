@@ -1,5 +1,7 @@
 'use strict';
 
+process.env.FAIRWAY_OPERATIONAL_STORAGE = 'customer';
+
 const assert = require('node:assert/strict');
 const { Firestore } = require('@google-cloud/firestore');
 const { createFairwayHandlers } = require('../index');
@@ -46,10 +48,22 @@ async function main() {
   const db = new Firestore({ projectId: PROJECT_ID });
   try {
     const courseRef = db.doc(`customers/${CUSTOMER_ID}/courses/${COURSE_ID}`);
-    await db.doc(`customers/${CUSTOMER_ID}`).set({ customer_name: 'Synthetic Service Test' });
+    const serviceRef = db.doc(`customers/${CUSTOMER_ID}/services/${COURSE_ID}`);
+    await db.doc(`customers/${CUSTOMER_ID}`).set({
+      customer_name: 'Synthetic Service Test',
+      authorization_schema_version: 3,
+      operational_storage: { state: 'customer' },
+    });
     await courseRef.set({
       course_name: 'Synthetic Service Course',
       timezone: 'America/Los_Angeles',
+    });
+    await serviceRef.set({
+      service_id: COURSE_ID,
+      course_id: COURSE_ID,
+      course_name: 'Synthetic Service Course',
+      timezone: 'America/Los_Angeles',
+      operation_kind: 'cart',
       service_schedule: { days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' },
       service_suspension: null,
     });
@@ -59,15 +73,17 @@ async function main() {
       credential: verifier,
       customer_id: CUSTOMER_ID,
       course_id: COURSE_ID,
+      service_id: COURSE_ID,
       course_name: 'Synthetic Service Course',
       service_group: 'on_course',
       location: { type: 'hole', hole: 7 },
     });
     await db.doc(`user_access/${OPERATOR_UID}`).set({
-      schema_version: 2,
+      schema_version: 3,
       admin: false,
       customer_id: CUSTOMER_ID,
-      course_ids: [COURSE_ID],
+      menu_ids: [],
+      service_ids: [COURSE_ID],
     });
     await db.doc(`course_push_subscriptions/${COURSE_ID}/subscriptions/synthetic`).set({
       operator_uid: OPERATOR_UID,
@@ -107,7 +123,7 @@ async function main() {
     assert.equal(acceptedNotice.accepted, 1);
     assert.equal(notifications.at(-1).title, 'Fairway Refresh');
 
-    await courseRef.update({ service_suspension: { suspended_at: new Date() } });
+    await serviceRef.update({ service_suspension: { suspended_at: new Date() } });
     const deviceRejected = async () => (await db.collection('requests')
       .where('device_id', '==', DEVICE_ID).where('status', '==', 'rejected').get()).docs;
     const assertRejectedRecord = async (id) => {
@@ -154,11 +170,27 @@ async function main() {
       }
     }
     await db.doc('user_access/foreign-suspended-test').set({
-      schema_version: 2, admin: false, customer_id: 'CUST-OTHER-TEST', course_ids: ['COURSE-OTHER-TEST'],
+      schema_version: 3,
+      admin: false,
+      customer_id: 'CUST-OTHER-TEST',
+      menu_ids: [],
+      service_ids: ['COURSE-OTHER-TEST'],
     });
-    await db.doc('customers/CUST-OTHER-TEST').set({ customer_name: 'Other synthetic customer' });
+    await db.doc('customers/CUST-OTHER-TEST').set({
+      customer_name: 'Other synthetic customer',
+      authorization_schema_version: 3,
+      operational_storage: { state: 'customer' },
+    });
     await db.doc('customers/CUST-OTHER-TEST/courses/COURSE-OTHER-TEST').set({
       course_name: 'Other synthetic course', timezone: 'America/Los_Angeles',
+    });
+    await db.doc('customers/CUST-OTHER-TEST/services/COURSE-OTHER-TEST').set({
+      service_id: 'COURSE-OTHER-TEST',
+      course_id: 'COURSE-OTHER-TEST',
+      course_name: 'Other synthetic course',
+      timezone: 'America/Los_Angeles',
+      operation_kind: 'cart',
+      service_suspension: null,
     });
 
     const clear = async (id, uid = OPERATOR_UID) => {
@@ -196,7 +228,7 @@ async function main() {
       accepted.body.request_id, rejectedIds[1],
     ].sort());
 
-    await courseRef.update({ service_suspension: null });
+    await serviceRef.update({ service_suspension: null });
     const afterResume = await db.doc(`requests/${rejectedIds[1]}`).get();
     assert.equal(afterResume.data().status, 'rejected');
     const resumedPress = await sendDevicePress();

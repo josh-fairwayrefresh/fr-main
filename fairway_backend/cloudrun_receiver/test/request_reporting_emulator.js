@@ -1,5 +1,7 @@
 'use strict';
 
+process.env.FAIRWAY_OPERATIONAL_STORAGE = 'customer';
+
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const { randomUUID } = require('node:crypto');
@@ -61,20 +63,30 @@ async function main() {
   const adminUid = `admin-${suffix}`;
   const requestId = `button-${suffix}`;
   const course = { customer_id: customerId, course_id: courseId, course_name: 'Synthetic Course', timezone: 'UTC' };
-  const customer = { customer_id: customerId, customer_name: 'Synthetic Customer' };
+  const customer = {
+    customer_id: customerId,
+    customer_name: 'Synthetic Customer',
+    operational_storage: { state: 'customer' },
+  };
   const receivedAt = new Date('2026-10-22T18:00:00.000Z');
   const completedAt = new Date('2026-10-22T18:10:00.000Z');
   const requestRef = db.collection('requests').doc(requestId);
 
   try {
-    await db.collection('customers').doc(customerId).set({ customer_name: customer.customer_name });
-    await db.doc(`customers/${customerId}/courses/${courseId}`).set({
+    await db.collection('customers').doc(customerId).set({
+      customer_name: customer.customer_name,
+      operational_storage: customer.operational_storage,
+    });
+    await db.doc(`customers/${customerId}/services/${courseId}`).set({
+      service_id: courseId,
+      course_id: courseId,
       course_name: course.course_name,
       timezone: course.timezone,
     });
     await requestRef.set({
       customer_id: customerId,
       course_id: courseId,
+      service_id: courseId,
       device_id: 'FRB-SYNTHETIC',
       event_type: 'button_press',
       source: 'nrf9151',

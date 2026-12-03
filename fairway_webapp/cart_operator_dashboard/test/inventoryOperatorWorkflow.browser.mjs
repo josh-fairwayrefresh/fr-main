@@ -383,6 +383,6 @@ test('authentication wiring exposes only one guarded SDK sign-out call', async (
   const main = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
   assert.equal((main.match(/signOut\(auth\)/g) || []).length, 1);
   assert.match(main, /<AccountSignOutProvider getUser=.*onSignOut=\{\(\) => signOut\(auth\)\}/);
-  assert.equal((main.match(/onSignOut=\{requestSignOut\}/g) || []).length, 3);
+  assert.equal((main.match(/onSignOut=\{requestSignOut\}/g) || []).length, 4);
   assert.match(main, /function EntryStatus[\s\S]*?const requestSignOut = useAccountSignOut\(\)/);
 });

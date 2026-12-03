@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
-test('production Hosting retains the site, SPA routing and versioned-asset cache policy', async () => {
+test('production Hosting uses isolated output and retains routes and cache policy', async () => {
   const { hosting } = JSON.parse(await readFile(new URL('../firebase.json', import.meta.url), 'utf8'));
   assert.equal(hosting.site, 'savvy-kit-496703-r5');
-  assert.equal(hosting.public, 'dist');
+  assert.equal(hosting.public, '.release/hosting-production');
   assert.deepEqual(hosting.rewrites, [{ source: '**', destination: '/index.html' }]);
   assert.deepEqual(hosting.headers, [
     { source: '**', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },

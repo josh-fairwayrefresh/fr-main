@@ -12,6 +12,7 @@ import AppRefresh from './AppRefresh';
 import { courseContextUrl, courseDisplayNames, courseKey, replaceCourseContext, selectedCourseFromLocation } from './lib/courseContext.mjs';
 import { filterInventoryByCategory, filterInventoryBySubcategory, formatPrice, INVENTORY_STATES, INVENTORY_STATE_LABELS as STATE_LABELS, mergeProductDraft, subcategoryNamesInProducts, usdPriceFromInput, usdPriceInput } from './lib/inventoryModel.mjs';
 import { publicMenuPath } from './lib/courseMenuConfig';
+import MenuCloseButton from './MenuCloseButton';
 import './inventory.css';
 
 function coursePath(course, suffix = '') {
@@ -558,7 +559,7 @@ export default function InventoryApp({ user, apiBaseUrl, courses, isAdmin = fals
     {stockAction && <StockDialog action={stockAction} session={session} onSaved={() => refreshInventory(true)} onRefresh={() => refreshInventory(true)} onClose={() => setStockAction(null)} />}
     {auditing && <AuditDialog inventory={inventory} session={session} onSaved={() => refreshInventory(true)} onClose={() => setAuditing(false)} />}
     {menuViewerOpen && (course.public_url || inventory?.public_menu_slug) && <section className="inv-menu-viewer" role="dialog" aria-modal="true" aria-label="Golfer-View Menu">
-      <button className="inv-menu-viewer-close" type="button" ref={menuCloseButtonRef} onClick={() => setMenuViewerOpen(false)} aria-label="Close golfer-view menu and return to Inventory"><X size={30} strokeWidth={2.5} /></button>
+      <MenuCloseButton className="inv-menu-viewer-close" buttonRef={menuCloseButtonRef} onClick={() => setMenuViewerOpen(false)} label="Close golfer-view menu and return to Inventory" />
       <iframe title="Golfer-View Menu" src={course.public_url || publicMenuPath(inventory.public_menu_slug)} />
     </section>}
   </main>;

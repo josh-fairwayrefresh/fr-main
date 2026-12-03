@@ -119,11 +119,11 @@ initial live release. The CPO accepted the delivered Customers & Courses and
 User Management presentation refinements. The staff Course-assignment
 correction was subsequently merged through PR #57 and deployed on 2026-12-03:
 Admin revision `fairway-admin-inc04-staffassign-20261203` and Hosting version
-`4036f44159b175fb` are live. The CPO will perform the intended Monarch Bay
-assignment changes through normal Admin use; the release did not mutate
-production staff records. Placeholder Hills qualification and overall INC-04
-acceptance remain outstanding; no production user deletion or data mutation
-was performed. The approved
+`4036f44159b175fb` are live. The CPO accepted the deployed staff
+Course-assignment correction on 2026-12-03; intended Monarch Bay assignment
+changes remain CPO-managed, and the release did not mutate production staff
+records. Placeholder Hills qualification and overall INC-04 acceptance remain
+outstanding; no production user deletion or data mutation was performed. The approved
 property-specific Driving Range bay-count and sign-generation requirement is
 recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).
@@ -133,6 +133,23 @@ See the
 the [INC-02 release and qualification record](DEPLOYMENT_GUIDE.md#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02),
 and [INC-04 initial production release record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02)
 and [INC-04 corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignment-correction--production-release-2026-12-03).
+
+The current INC-04 integration audit covers CAP-01 through CAP-16 in the
+[Capability Transferability Register](CAPABILITY_TRANSFERABILITY_REGISTER.md#inc-04-integration-audit--coverage-and-evidence-2026-12-03).
+Customer-owned emulator and operational regressions pass, and the deterministic
+Hosting workflow is locally validated. Authenticated read-only Admin
+qualification on 2026-12-03 confirmed Placeholder Hills Customer/Course
+configuration, active Cart and Restaurant registrations, QR preview, the
+existing staff assignment, and the deployed Device/OTA status. No production
+configuration, access, inventory, staff, menu, credential, service state,
+assignment, or report was changed. The public Placeholder Hills Cart Menu
+currently shows one active Shots category. Historical inventory content is not
+a preservation requirement; B-06 acceptance remains valid and is reused
+without repeating its accepted dashboard qualification. The Cart UI requires
+a separate Course sign-in; no Course credentials or synthetic inventory were
+used. Final B-12 and INC-04 completion remain open pending independent
+Architect review under the CPO-delegated technical acceptance; no additional
+CPO acceptance gate is imposed.
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are

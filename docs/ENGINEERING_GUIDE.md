@@ -56,6 +56,16 @@ for CPO/Architect decision.
 
 This section is the canonical Fairway Refresh Fidelity Mandate. Its exact text is authoritative for Fairway engineering governance and must be preserved verbatim.
 
+## Mandatory Architectural Reuse
+
+Existing Fairway Refresh architecture and capabilities are the mandatory
+starting point: understand, reuse, compose, and extend them through their
+authoritative owners and interfaces, as governed by [Kaizen K-003](Continuous_improvement_Kaizen_1.0.md).
+Replacement, duplication, or bypass requires demonstrated architectural
+justification and explicit CPO approval. This requirement does not restrict
+ordinary authorized defect correction or refactoring that preserves the
+established architecture. Kaizen K-005 and the CPO's decision authority remain
+unchanged.
 
 ## Product System Overview
 
