@@ -1,11 +1,87 @@
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
+from unittest.mock import patch
 
 import hosting_release
+
+
+class FakeHostingClient:
+    def __init__(self, manifest):
+        self.manifest = manifest
+        self.live_version = "sites/test-site/versions/rollback"
+        self.managed_file = {
+            "path": "/__/firebase/init.js",
+            "hash": "c" * 64,
+            "status": "ACTIVE",
+        }
+        self.files_by_version = {
+            "rollback": [self.managed_file],
+            "candidate": [
+                {
+                    "path": item["path"],
+                    "hash": item["gzipSha256"],
+                    "status": "ACTIVE",
+                }
+                for item in manifest["files"]
+            ]
+            + [self.managed_file],
+        }
+        self.calls = []
+        self.uploads = []
+        self.config = None
+
+    def json(self, method, path, payload=None):
+        self.calls.append((method, path, payload))
+        if path == "sites/test-site/channels/live":
+            return {
+                "release": {
+                    "name": f"sites/test-site/releases/{self.live_version.rsplit('/', 1)[-1]}",
+                    "releaseTime": "2026-12-03T00:00:00Z",
+                    "version": {
+                        "name": self.live_version,
+                        "status": "FINALIZED",
+                    },
+                }
+            }
+        if path.endswith("/files?pageSize=1000"):
+            version_id = path.split("/")[3]
+            return {"files": self.files_by_version[version_id]}
+        if method == "POST" and path == "sites/test-site/versions":
+            self.config = payload["config"]
+            return {
+                "name": "sites/test-site/versions/candidate",
+                "status": "CREATED",
+                "config": self.config,
+            }
+        if path == "sites/test-site/versions/candidate:populateFiles":
+            return {
+                "uploadRequiredHashes": [
+                    item["gzipSha256"] for item in self.manifest["files"]
+                ],
+                "uploadUrl": (
+                    "https://upload-firebasehosting.googleapis.com/upload/"
+                    "sites/test-site/versions/candidate/files"
+                ),
+            }
+        if method == "PATCH" and path.endswith("?updateMask=status"):
+            return {"status": "FINALIZED"}
+        if method == "GET" and path == "sites/test-site/versions/candidate":
+            return {"status": "FINALIZED"}
+        if method == "POST" and path.startswith("sites/test-site/releases?"):
+            self.live_version = "sites/test-site/versions/candidate"
+            return {
+                "name": "sites/test-site/releases/candidate",
+                "releaseTime": "2026-12-03T00:01:00Z",
+            }
+        raise AssertionError(f"Unexpected mocked Hosting call: {method} {path}")
+
+    def upload(self, upload_url, site, version_id, digest, blob):
+        self.uploads.append((upload_url, site, version_id, digest, blob))
 
 
 class HostingReleaseTests(unittest.TestCase):
@@ -59,6 +135,141 @@ class HostingReleaseTests(unittest.TestCase):
             "test-project",
             "a" * 40,
             "b" * 40,
+        )
+
+    def test_build_and_prepare_binds_artifact_to_unchanged_source(self):
+        source_identity = ("c" * 40, "d" * 40)
+        with (
+            patch.object(
+                hosting_release,
+                "committed_source_identity",
+                side_effect=[source_identity, source_identity],
+            ),
+            patch.object(hosting_release, "PRODUCTION_BUILD_DIR", self.source),
+            patch.object(hosting_release.subprocess, "run") as build,
+        ):
+            manifest = hosting_release.build_and_prepare(
+                self.artifact, self.config, "test-project"
+            )
+
+        build.assert_called_once_with(
+            ["npm", "run", "build:production"],
+            cwd=hosting_release.FRONTEND_DIR,
+            check=True,
+        )
+        self.assertEqual(manifest["sourceCommit"], source_identity[0])
+        self.assertEqual(manifest["sourceTree"], source_identity[1])
+        self.assertEqual(hosting_release.verify_artifact(self.artifact), manifest)
+
+    def test_build_and_prepare_rejects_source_change_before_packaging(self):
+        with (
+            patch.object(
+                hosting_release,
+                "committed_source_identity",
+                side_effect=[("a" * 40, "b" * 40), ("c" * 40, "d" * 40)],
+            ),
+            patch.object(hosting_release, "PRODUCTION_BUILD_DIR", self.source),
+            patch.object(hosting_release.subprocess, "run"),
+        ):
+            with self.assertRaisesRegex(hosting_release.ReleaseError, "source changed"):
+                hosting_release.build_and_prepare(
+                    self.artifact, self.config, "test-project"
+                )
+
+        self.assertFalse(self.artifact.exists())
+
+    def test_build_and_prepare_rejects_failed_production_build(self):
+        with (
+            patch.object(
+                hosting_release,
+                "committed_source_identity",
+                return_value=("a" * 40, "b" * 40),
+            ),
+            patch.object(
+                hosting_release.subprocess,
+                "run",
+                side_effect=subprocess.CalledProcessError(
+                    1, ["npm", "run", "build:production"]
+                ),
+            ),
+        ):
+            with self.assertRaisesRegex(hosting_release.ReleaseError, "build failed"):
+                hosting_release.build_and_prepare(
+                    self.artifact, self.config, "test-project"
+                )
+
+        self.assertFalse(self.artifact.exists())
+
+    def test_staging_and_publication_follow_reviewed_exact_artifact_sequence(self):
+        manifest = self.make_artifact()
+        client = FakeHostingClient(manifest)
+        review = "https://github.com/example/review/58"
+        reviewed = (
+            review,
+            manifest["rawManifestSha256"],
+            manifest["gzipUploadManifestSha256"],
+            manifest["hostingConfigSha256"],
+        )
+        with (
+            patch.object(hosting_release, "_access_token", return_value="test-token"),
+            patch.object(hosting_release, "HostingClient", return_value=client),
+        ):
+            staged = hosting_release.stage_artifact(
+                self.artifact,
+                "test-project",
+                "authorized-principal",
+                *reviewed,
+                None,
+            )
+            self.assertEqual(staged["status"], "FINALIZED")
+            self.assertEqual(
+                staged["rollback"]["versionName"],
+                "sites/test-site/versions/rollback",
+            )
+            self.assertEqual(len(client.uploads), manifest["fileCount"])
+
+            calls_before_unconfirmed_publish = len(client.calls)
+            with self.assertRaisesRegex(
+                hosting_release.ReleaseError, "requires --confirm-production"
+            ):
+                hosting_release.publish_artifact(
+                    self.artifact,
+                    "test-project",
+                    "authorized-principal",
+                    *reviewed,
+                    False,
+                    None,
+                )
+            self.assertEqual(len(client.calls), calls_before_unconfirmed_publish)
+
+            published = hosting_release.publish_artifact(
+                self.artifact,
+                "test-project",
+                "authorized-principal",
+                *reviewed,
+                True,
+                None,
+            )
+
+        self.assertEqual(published["status"], "PUBLISHED")
+        self.assertEqual(
+            published["versionName"], "sites/test-site/versions/candidate"
+        )
+        self.assertEqual(
+            published["rollback"]["versionName"],
+            "sites/test-site/versions/rollback",
+        )
+        self.assertEqual(
+            published["releaseName"], "sites/test-site/releases/candidate"
+        )
+        self.assertTrue(
+            any(method == "PATCH" for method, _path, _payload in client.calls)
+        )
+        self.assertTrue(
+            any(
+                method == "POST" and "/releases?" in path
+                for method, path, _payload in client.calls
+            )
         )
 
     def test_config_conversion_preserves_serving_rules_and_omits_cli_fields(self):

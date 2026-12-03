@@ -49,18 +49,12 @@ All work remains governed by:
 * `docs/Continuous_improvement_Kaizen_1.0.md`  
 * Applicable canonical specification and operational documents.
 
+All architectural and engineering decisions not explicitly made by the CPO
+are governed by the current canonical Kaizen. This Brief records the
+Program-specific objectives, review areas, acceptance criteria, and roadmap;
+it references rather than restates Kaizen engineering principles.
+
 Permanent engineering decisions shall be incorporated into their designated owner documents as the corresponding development increments are completed.
-
-### Mandatory Architectural Reuse
-
-Existing capabilities that satisfy accepted product requirements shall be
-reused or extended through their authoritative owners and interfaces.
-Replacement, duplication, or bypass requires direct evidence that the existing
-capability cannot satisfy the requirement and explicit CPO approval before
-implementation. Independent architectural review shall apply this same
-standard, trace the existing implementation and its integration contracts, and
-evaluate proposed extensions against the complete existing workflow rather
-than treating a local gap as justification for a parallel capability.
 
 The Brief shall remain current throughout the Program Increment and shall be archived upon final acceptance. Any remaining future development commitments shall reside in the canonical product backlog.
 
@@ -265,20 +259,12 @@ register. This technical limit reflects the 500-side-record Firestore
 transaction bound and is not a property-independent default. Any need to
 exceed it requires a separately reviewed provisioning design.
 
-# **4\. Governing Architectural Principles**
+# **4\. Governing Engineering Decisions**
 
-Every review area shall be evaluated against the following six principles.
-
-| ID | Principle | Principal acceptance question |
-| ----- | ----- | ----- |
-| P-01 | Modularity | Can capabilities be developed, maintained and modified without unnecessary effects on unrelated functionality? |
-| P-02 | Transferability | Does every released capability become available to every applicable new Customer without software changes? |
-| P-03 | Single Source of Truth | Does every consequential state, parameter, configuration and behavior have one authoritative owner? |
-| P-04 | Isolation | Are Customer data, permissions and operations protected from other Customers and development activity? |
-| P-05 | Operational Independence | Can the CPO provision and administer the product without relying on a development agent to reconstruct routine workflows? |
-| P-06 | Scalability | Can the architecture and operating model support more than 100 courses without disproportionate engineering or administrative effort? |
-
-These principles supplement, rather than replace, the canonical Kaizen principles.
+Apply the current canonical Kaizen to architectural and engineering decisions
+that the CPO has not explicitly made. The review areas and acceptance criteria
+below are Program-specific; they do not establish a competing set of engineering
+principles.
 
 ## **4.1 Architectural Review Standards**
 
@@ -839,9 +825,10 @@ the Capability Transferability Register. Customer-owned emulator paths and
 the local exact-artifact Hosting workflow pass. No product correction was
 identified in those exercised paths. Placeholder Hills qualification remains
 open: authenticated Admin workflows were unavailable in the logged-out
-qualification browser, and the current public Cart Menu differs from the
-dated B-06 inventory snapshot. Reconcile that content read-only before
-asserting current inventory preservation; do not mutate it as part of audit.
+qualification browser. The CPO confirmed historical Placeholder Hills
+inventory content is not a preservation requirement; B-06 acceptance remains
+valid. Qualification checks current inventory-to-menu behavior and protection
+against unintended data loss, without requiring historical content restoration.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or

@@ -58,14 +58,14 @@ This section is the canonical Fairway Refresh Fidelity Mandate. Its exact text i
 
 ## Mandatory Architectural Reuse
 
-When an existing capability satisfies an accepted product requirement,
-implementation shall reuse or extend it through its authoritative owner and
-established interfaces. Replacement, duplication, or bypass requires direct
-evidence that the existing capability cannot satisfy the requirement and
-explicit CPO approval before implementation. This obligation governs both
-engineering execution and independent architectural review. Reviews shall
-trace the current owner, integration contracts, and operational dependencies
-before recommending an alternative.
+Existing Fairway Refresh architecture and capabilities are the mandatory
+starting point: understand, reuse, compose, and extend them through their
+authoritative owners and interfaces, as governed by [Kaizen K-003](Continuous_improvement_Kaizen_1.0.md).
+Replacement, duplication, or bypass requires demonstrated architectural
+justification and explicit CPO approval. This requirement does not restrict
+ordinary authorized defect correction or refactoring that preserves the
+established architecture. Kaizen K-005 and the CPO's decision authority remain
+unchanged.
 
 ## Product System Overview
 

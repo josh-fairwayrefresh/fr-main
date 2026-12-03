@@ -330,22 +330,25 @@ contracts, and pass in the isolated emulator. The QR integration harness uses
 a sandbox-prefixed project ID accepted by the runtime environment guard.
 These corrections change no production source or data.
 
-The reusable Hosting release utility passed its local 8-test suite. The
+The reusable Hosting release utility passed its 12-test local suite, including
+mocked version creation, upload inventory, exact rollback capture, finalization,
+publication gating, and post-publication live-version verification. The
 production build writes only to `.release/hosting-production`, produced 130
 files, and verified all 107 accepted Driving Range assets. The legacy ignored
-`dist` remains at 141 files and is not read, cleared, or published by the
+`dist` remains separate and is not read, cleared, or published by the
 production build. No live Hosting REST transaction or production deployment
 was performed to validate this tooling.
 
 Read-only production inspection confirmed the public CUST-0002 Cart Menu
-identifies Placeholder Hills. It currently shows one active Shots category,
-whereas the dated B-06 record described Beer and Shots. This may reflect
-subsequent legitimate inventory activity; no inventory state was changed.
-Reconcile current content in the authenticated Cart Inventory view before
-asserting current stock/menu preservation. The integrated browser is
-unauthenticated at `/admin`, so authenticated Admin provisioning, staff,
-reporting, fleet, credential, and OTA surfaces were not exercised in
-production. Do not infer a production defect from this access limitation.
+identifies Placeholder Hills and currently shows one active Shots category.
+The CPO confirmed that historical Placeholder Hills inventory content is not
+a preservation requirement; B-06 acceptance remains valid. Qualification
+checks the current inventory-to-menu relationship and guards against
+unintended data loss, without restoring or comparing historical content. The
+integrated browser is unauthenticated at `/admin`, so authenticated Admin
+provisioning, staff, reporting, fleet, credential, and OTA surfaces were not
+exercised in production. Do not infer a product defect or qualification
+blocker from the prior inventory snapshot.
 
 No production data, service state, report configuration, access, Device
 assignment, credential, menu identity, or historical record was changed.
@@ -11471,23 +11474,31 @@ verification.
 
 The reusable implementation is
 [`hosting_release.py`](../fairway_webapp/cart_operator_dashboard/scripts/hosting_release.py).
-It packages a clean committed build into an external, non-overwriting artifact
-directory; records raw and deterministic gzip-upload manifests and the
-converted ServingConfig; and separates local preparation, staging, publication,
-and read-only live verification. It requires the exact Architect-approved raw
-manifest, gzip-upload manifest, and ServingConfig hashes before staging or
-publishing. The OAuth token and returned upload URL remain in process memory;
-diagnostics omit token, signed URL, and response-body contents. The utility
-validates the trusted Firebase upload host and keeps TLS verification enabled.
-No production mutation is needed to validate local packaging or manifest
-checks.
+Its `prepare` command verifies a clean committed worktree and captures the
+source commit and tree before running `npm run build:production`. It verifies
+the committed source identity is unchanged and clean after the build, then
+packages `.release/hosting-production` into an external, non-overwriting
+artifact directory. The preserved manifest binds the exact build output to
+that pre-build source identity and records raw and deterministic gzip-upload
+manifests plus the converted ServingConfig. Staging, publication, and
+read-only live verification remain separate commands. Staging and publication
+require the exact Architect-approved raw manifest, gzip-upload manifest, and
+ServingConfig hashes. The OAuth token and returned upload URL remain in
+process memory; diagnostics omit token, signed URL, and response-body
+contents. The utility validates the trusted Firebase upload host and keeps
+TLS verification enabled. Local mocked tests exercise build identity checks,
+staging, rollback capture, managed-file preservation, and publication gates;
+no production mutation is needed to validate the workflow.
 
-From `fairway_webapp/cart_operator_dashboard/`, prepare and verify an artifact
-after the reviewed source commit is clean and the production build has passed:
+From `fairway_webapp/cart_operator_dashboard/`, after the intended source
+revision has passed source review and the worktree is clean, prepare and verify
+the artifact. `prepare` performs the production build itself; do not build
+separately and then package a potentially different source revision:
 
 ```sh
+git status --short --branch
+git rev-parse HEAD
 python3 scripts/hosting_release.py prepare \
-  --source-dir .release/hosting-production \
   --config firebase.json \
   --project savvy-kit-496703-r5 \
   --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting

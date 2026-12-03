@@ -138,12 +138,13 @@ The current INC-04 integration audit covers CAP-01 through CAP-16 in the
 [Capability Transferability Register](CAPABILITY_TRANSFERABILITY_REGISTER.md#inc-04-integration-audit--coverage-and-evidence-2026-12-03).
 Customer-owned emulator and operational regressions pass, and the deterministic
 Hosting workflow is locally validated. No production data was changed. The
-integrated browser is not authenticated for Admin; read-only inspection of the
-Placeholder Hills public Cart Menu showed one active Shots category, differing
-from the dated B-06 snapshot of Beer and Shots. Reconcile this current content
-through the authenticated inventory view before asserting present stock.
-Production qualification and INC-04 acceptance remain open pending independent
-Architect review and the bounded evidence gaps recorded in the register.
+integrated browser is not authenticated for Admin. The public Placeholder
+Hills Cart Menu currently shows one active Shots category. The CPO confirmed
+historical inventory content is not a preservation requirement; B-06 acceptance
+remains valid. Qualification verifies current inventory-to-menu behavior and
+guards against unintended data loss. Production qualification and INC-04
+acceptance remain open pending independent Architect review and the remaining
+authenticated workflows recorded in the register.
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are

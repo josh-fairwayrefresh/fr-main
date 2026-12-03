@@ -25,6 +25,7 @@ from typing import Any
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = FRONTEND_DIR.parents[1]
+PRODUCTION_BUILD_DIR = FRONTEND_DIR / ".release" / "hosting-production"
 API_BASE = "https://firebasehosting.googleapis.com/v1beta1"
 UPLOAD_HOST = "upload-firebasehosting.googleapis.com"
 MANAGED_PREFIX = "/__/firebase/"
@@ -316,6 +317,36 @@ def create_artifact(
         if staging is not None:
             shutil.rmtree(staging)
     return manifest
+
+
+def build_and_prepare(
+    artifact_dir: Path,
+    config_path: Path,
+    project: str,
+) -> dict[str, Any]:
+    source_commit, source_tree = committed_source_identity()
+    try:
+        subprocess.run(
+            ["npm", "run", "build:production"],
+            cwd=FRONTEND_DIR,
+            check=True,
+        )
+    except subprocess.CalledProcessError:
+        raise ReleaseError("Production build failed; no Hosting artifact was prepared.") from None
+
+    if committed_source_identity() != (source_commit, source_tree):
+        raise ReleaseError(
+            "Committed source changed during the production build; no Hosting artifact was prepared."
+        )
+
+    return create_artifact(
+        PRODUCTION_BUILD_DIR,
+        artifact_dir,
+        config_path,
+        project,
+        source_commit,
+        source_tree,
+    )
 
 
 def verify_artifact(artifact_dir: Path) -> dict[str, Any]:
@@ -923,8 +954,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    prepare = subparsers.add_parser("prepare", help="Package and hash a clean production build.")
-    prepare.add_argument("--source-dir", default=".release/hosting-production")
+    prepare = subparsers.add_parser(
+        "prepare",
+        help="Build from a clean committed source and preserve the exact Hosting artifact.",
+    )
     prepare.add_argument("--config", default="firebase.json")
     prepare.add_argument("--artifact-dir", required=True)
     prepare.add_argument("--project", required=True)
@@ -955,14 +988,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "prepare":
-            source_commit, source_tree = committed_source_identity()
-            manifest = create_artifact(
-                _resolve_path(args.source_dir),
+            manifest = build_and_prepare(
                 Path(args.artifact_dir).expanduser().resolve(),
                 _resolve_path(args.config),
                 args.project,
-                source_commit,
-                source_tree,
             )
             print(
                 f"Prepared {manifest['fileCount']} files; "
