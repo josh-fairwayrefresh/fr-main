@@ -1,7 +1,7 @@
 # Capability Transferability and Provisioning Register
 
-**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 local implementation and validation are complete; its roadmap items remain incomplete pending production qualification and CPO acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
-**Evidence baseline:** Accepted `main` at `742605b0fc9622c86fec4d4b8df34365a6e9cfa1`, plus the explicitly identified local INC-04 candidate and current subsystem owner documents.
+**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 local implementation, validation and production release are complete; its roadmap items remain incomplete pending Placeholder Hills qualification and CPO acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
+**Evidence baseline:** Accepted `main` at `25e787dfec23a6176886d05c5ae6b08c05b6af04` (tree `a725b476753a365d937a821a4aa329756e739496`), the INC-04 production release record, and current subsystem owner documents.
 
 This is the single canonical map of released Fairway Refresh capabilities,
 their shared implementation, Customer-owned configuration and resources,
@@ -106,9 +106,8 @@ configured, or a user is entitled to it.
 ### CAP-02 — Customer configuration and branding
 
 - **Lifecycle:** Released.
-- **Status:** Shared branding behavior is released. Admin logo controls are
-  implemented and locally validated in the INC-04 candidate; production
-  release and transferability qualification remain incomplete.
+- **Status:** Shared branding behavior and Admin logo controls are released
+  through INC-04. Customer-transferability qualification remains incomplete.
 - **Implementation owner:** Shared Customer configuration and branding
   services; public presentation uses the shared application and menu templates.
   Branding behavior is specified in the
@@ -125,10 +124,10 @@ configured, or a user is entitled to it.
   fallback. Daily BevCart Reports default disabled and require a valid
   Customer recipient before enablement.
 - **Provisioning path:** Admin **Customers & Courses** edits the Customer name,
-  comments, and daily report setting/recipient. In the local INC-04 candidate,
-  the Customer editor uploads/replaces a source PNG through the existing
-  Customer-scoped branding owner and clears only the active reference;
-  content-addressed historical logo bytes remain immutable.
+  comments, daily report setting/recipient, and uploads/replaces a source PNG
+  through the existing Customer-scoped branding owner. Clearing removes only
+  the active reference; content-addressed historical logo bytes remain
+  immutable.
 - **Activation authority:** Global Admin manages Customer settings. Customer
   identity, brand, and report recipient are Customer-specific; report
   activation and production changes retain their separate release and CPO
@@ -140,22 +139,20 @@ configured, or a user is entitled to it.
 - **Transferability evidence:** Shared fallback and template behavior are
   present. Production branding evidence is specific to the recorded
   Customers; universal Admin-driven branding qualification remains open.
-- **Admin coverage:** **Implemented and locally validated in the candidate; not
-  yet released.**
+- **Admin coverage:** **Released in INC-04.**
   Customer identity, report settings, and logo upload/replacement/clearing are
   available through the existing Customer editor. Brand content remains
   optional and is not a provisioning prerequisite.
-- **Remaining gap:** No additional implementation gap is demonstrated in the
-  local candidate. Production release and Customer-transferability
-  qualification remain under B-07/B-12; no Customer-specific template fork or
-  branding workflow is proposed.
+- **Remaining gap:** No additional implementation gap is demonstrated.
+  Customer-transferability qualification remains under B-07/B-12; no
+  Customer-specific template fork or branding workflow is proposed.
 - **Roadmap reference:** B-02, B-07, B-12, C-01, C-02, and C-05.
 
 ### CAP-03 — Customer Menu Register, public menus, and menu QR codes
 
 - **Lifecycle:** Released.
-- **Status:** Shared QR request behavior is released. Property-specific Admin
-  registration and sign export are implemented in the local INC-04 candidate;
+- **Status:** Shared QR request behavior and property-specific Admin
+  registration/sign export are released through INC-04; Placeholder Hills
   production qualification remains open.
 - **Implementation owner:** [`customer_menus.js`](../fairway_backend/cloudrun_receiver/lib/customer_menus.js),
   Customer menu APIs, shared public-menu templates, and
@@ -239,13 +236,13 @@ configured, or a user is entitled to it.
   cross-Customer qualification remains B-04/B-12.
 - **Admin coverage:** Supported account creation, grants, password changes,
   activation state, Customer-grouped reconciliation, permanent Auth/access
-  deletion, and staff workflows are implemented in the local INC-04 candidate.
+  deletion, and staff workflows are released through INC-04.
   Reconciliation exposes missing, invalid, and orphaned access records without
   silently granting access.
-- **Remaining gap:** The new grouping and permanent-deletion behavior has
-  local test coverage only; it is not production-qualified or CPO-accepted.
-  Cross-Customer qualification remains B-04/B-12. Invitations and self-service
-  recovery are not current requirements.
+- **Remaining gap:** No separate production user-deletion exercise was
+  performed or claimed. Normal-use CPO review and broader cross-Customer
+  qualification remain under B-04/B-12. Invitations and self-service recovery
+  are not current requirements.
 - **Roadmap reference:** B-04, B-12, and C-01.
 
 ### CAP-05 — Cart request operations and physical-button service
@@ -368,9 +365,8 @@ configured, or a user is entitled to it.
 
 - **Lifecycle:** Released.
 - **Status:** Released and operational for the documented Range. Configurable
-  Admin registration and sign export are implemented and locally validated in
-  the INC-04 candidate; second-Customer production qualification is not
-  established.
+  Admin registration and sign export are deployed through INC-04; second-
+  Customer production qualification is not established.
 - **Implementation owner:** Shared Driving Range Course operation, public
   bay-side application, request service, and operator workflow specified in
   [Driving Range QR requests](./UX_SPECIFICATION.md#driving-range-qr-requests-review-increment).
@@ -568,26 +564,36 @@ configured, or a user is entitled to it.
 - **Transferability evidence:** Shared registry structures can represent
   additional Customers and current assignment drives request attribution.
   Existing tests do not establish preservation of all D-011 history fields
-  through cross-Customer redeployment. The request path also permits general
-  backend communication for inventory Devices; existing evidence does not
-  establish the explicit denial of operational requests while inventory; an
-  existing request test sets `state` to `in_inventory` while retaining
-  assignment fields, so it is not proof of the required valid-inventory
-  behavior. See
-  [`index.test.js`](../fairway_backend/cloudrun_receiver/test/index.test.js).
+  through cross-Customer redeployment. A D-011 request-boundary gap is
+  demonstrated: `isDeviceCommunicationAllowed` permits general communication
+  for inventory Devices, and `handleDeviceEvent` does not independently
+  require `deployed`. The existing request test changes only a previously
+  deployed Device's state to `in_inventory`, retains its Customer/Course
+  assignment, and asserts HTTP 200 plus a persisted operational request.
+  Normal lifecycle transitions clear assignment, so this is not evidence that
+  a valid unassigned inventory Device can create a request or that production
+  contains a stale record; it proves the request boundary trusts retained
+  assignment fields instead of enforcing D-011 from current lifecycle state.
+  See [`index.test.js`](../fairway_backend/cloudrun_receiver/test/index.test.js)
+  and [`handleDeviceEvent`](../fairway_backend/cloudrun_receiver/index.js).
 - **Admin coverage:** **Complete** for current registry listing, assignment,
   inventory return, lifecycle, metadata, commissioning record, refresh, and
   export functions. **Not yet qualified** for the complete D-011
   cross-Customer lifecycle and operational-request denial invariant.
+  The request-boundary gap above is a demonstrated implementation defect.
   Autonomous software-controlled provisioning remains planned; physical
   deployment remains CPO-managed.
 - **Remaining gap:** INC-05 shall qualify the complete existing-workflow
   lifecycle, identity/SIM/credential/firmware and maintenance-history
   continuity, historical Customer attribution, current-assignment routing,
-  and denial of operational requests while in inventory. Correct only a
-  demonstrated material defect; do not introduce a separate transfer system
-  or routine reprovisioning, credential regeneration, or firmware flashing
-  for Customer reassignment.
+  and denial of operational requests while in inventory. First correct the
+  demonstrated request-boundary defect so any `in_inventory` Device is
+  rejected for operational request creation even if stale assignment fields
+  remain, while preserving required management and firmware communication.
+  Replace the existing success-shaped stale-assignment test with denial and
+  zero-persistence assertions. Do not introduce a separate transfer system or
+  routine reprovisioning, credential regeneration, or firmware flashing for
+  Customer reassignment.
 - **Roadmap reference:** D-010–D-011, B-03, B-10/INC-05, B-12, and C-03–C-05.
 
 ### CAP-13 — Device provisioning and credential lifecycle
@@ -813,9 +819,11 @@ technical resource/menu state without imposing onboarding or commercial
 readiness gates. The CPO accepted this assessment without application changes;
 Section 8 remains authoritative for B-05 and INC-03 completion.
 
-The INC-04 candidate implements and locally validates the optional Customer
-logo editor (CAP-02) and property-specific Driving Range QR-bay provisioning
-and sign controls (CAP-08). These are not yet released or production-qualified.
+The INC-04 production release includes the optional Customer logo editor
+(CAP-02) and property-specific Driving Range QR-bay provisioning and sign
+controls (CAP-08). Placeholder Hills qualification and CPO acceptance remain
+outstanding; deployment alone does not complete B-03, B-04, B-07–B-09,
+B-11–B-12, or the Section 8 increment acceptance conditions.
 The accepted autonomous Device provisioning/deployment objective remains
 INC-05/B-10 (CAP-13 and CAP-15). These items retain their established roadmap
 scope; they do not justify adding interruption-recovery work to B-05.

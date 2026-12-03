@@ -193,7 +193,16 @@ The canonical persisted Device `state` values are `in_inventory`, `deployed`, `m
   closed. D-011 separately requires that an inventory Device cannot create an
   operational service request against its former Customer; general
   device-management communication does not imply operational request
-  permission.
+  permission. A current source/test discrepancy demonstrates that the request
+  boundary does not independently enforce this invariant when an inventory
+  record retains stale assignment fields: `handleDeviceEvent` accepts the
+  event, and `test/index.test.js` asserts a persisted request after changing
+  only a previously deployed Device's state to `in_inventory`. The normal
+  lifecycle transition clears assignment, so this is not evidence that a
+  valid unassigned inventory record can send a request or that production
+  contains a stale record. INC-05 must close this D-011 gap at the operational
+  request boundary without removing any separately required management or
+  firmware communication.
 
 Customer/Course names are synchronized display copies from authoritative records. SIM identifiers, commissioning/service metadata, and administrative notes belong in the operational registry, not in canonical engineering documents.
 

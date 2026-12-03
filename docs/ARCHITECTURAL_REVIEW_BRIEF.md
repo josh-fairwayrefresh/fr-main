@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production qualification and CPO acceptance remain outstanding and production release remains separately authorized
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production release is deployed, while Placeholder Hills qualification and CPO acceptance remain outstanding
 
 ---
 
@@ -68,7 +68,7 @@ The Brief shall remain current throughout the Program Increment and shall be arc
 | VSC independent review | Completed; accepted recommendations incorporated |
 | CPO decisions D-001–D-007 | Confirmed for Version 1.0 |
 | CPO decisions D-008–D-012 | Approved follow-up clarifications for inventory/menu architecture, onboarding responsibility, the complete Device lifecycle, and property-specific Driving Range bay registers |
-| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation and validation are complete, including the approved Admin User Management lifecycle refinement; production qualification and CPO acceptance remain outstanding |
+| Program Increment execution | INC-01, INC-02 and INC-03 accepted and complete; INC-04 local implementation, validation and production release are complete, including the approved Admin User Management lifecycle refinement; Placeholder Hills qualification and CPO acceptance remain outstanding |
 
 The initial audit commit provides the historical reference point for this Program Increment. Subsequent accepted development increments shall establish updated implementation baselines without losing traceability to the original findings.
 
@@ -778,14 +778,16 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 recommendation to complete B-01, B-02, B-05, and C-01 without application
 changes. These roadmap items are complete. INC-04 is the current increment;
 its implementation and local verification are complete, while production
-qualification and CPO acceptance remain outstanding. The authorized local
-candidate also includes Customer-grouped Admin User Management and permanent
+qualification and CPO acceptance remain outstanding. The approved release is
+deployed to production; this does not complete the outstanding production
+qualification or CPO acceptance. The released implementation includes
+Customer-grouped Admin User Management and permanent
 Authentication/access-record deletion under the existing identity and
 authorization owners; CAP-04 records its coverage. Preserve B-05's accepted
 normal error handling and its explicit rejection of additional Customer/Course
 interruption-recovery mechanisms.
 
-**INC-04 local validation status:** The existing backend qualification suite
+**INC-04 local validation and production release status:** The existing backend qualification suite
 and 115 frontend unit tests passed. The locally authorized Admin presentation
 refinement also passed its focused Customer onboarding/menu browser regression
 at 375, 768, and 1440 pixels, including Customer-scoped Add menu/Edit actions,
@@ -796,8 +798,13 @@ and responsive layout passed the focused browser regression at 375, 768, and
 active/deactivated/orphan deletion, historical-record preservation, and
 explicit partial failure. The frontend unit suite and complete backend suite
 passed. The production frontend build passed and verified all 107 accepted
-Driving Range assets. This evidence validates the local candidate only. No
-deployment or production mutation was performed.
+Driving Range assets. The accepted source is deployed at `main` commit
+`25e787dfec23a6176886d05c5ae6b08c05b6af04` (tree
+`a725b476753a365d937a821a4aa329756e739496`), with Admin revision
+`fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874`.
+Production verification was read-only; no production user deletion or data
+mutation was performed. See the [deployment record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--production-release-2026-12-02)
+for exact image/release identities and artifact evidence.
 B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
 applicable production qualification and acceptance.
 
@@ -905,7 +912,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the current increment; local implementation and validation are complete, while production qualification and acceptance remain outstanding and production release remains separately authorized.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is the current increment; local implementation, validation and production release are complete, while Placeholder Hills qualification and CPO acceptance remain outstanding.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |

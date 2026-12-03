@@ -167,7 +167,13 @@ whole-product shutdown.
   through reassignment; a Customer change alone does not require routine
   reprovisioning or reflashing. The increment will determine whether
   supporting local programming software is needed. This target is not yet
-  implemented as a complete workflow.
+  implemented as a complete workflow. CAP-12 and the provisioning owner
+  document a demonstrated D-011 request-boundary defect: an existing backend
+  test changes a previously deployed Device to `in_inventory` without clearing
+  its prior assignment and expects an operational request to be accepted.
+  Normal inventory transitions clear assignment, but the request handler does
+  not independently enforce deployed state; INC-05 must resolve this before
+  claiming the inventory request-denial invariant.
   Manufacturing serialization, routine rotation/revocation and compromise
   response, and secure secret delivery remain separate deferred policy work.
 - **Impact/blocking:** The current allocator and manual workflow do not yet
@@ -178,9 +184,11 @@ whole-product shutdown.
   workflow within existing identity, signing/provenance, secure input/artifact
   handling and recovery boundaries. Validate concurrent allocation, partial
   issuance, response loss, wrong-device input, prepare/cancel/activate retry,
-  secret redaction and field-compatible recovery. The CPO retains physical
-  responsibilities. No bulk credentials or fleet operations are authorized by
-  this entry.
+  secret redaction and field-compatible recovery. Correct and test the D-011
+  operational-request denial at the current lifecycle boundary, including
+  stale assignment fields, before qualifying return-to-inventory and
+  cross-Customer redeployment. The CPO retains physical responsibilities. No
+  bulk credentials or fleet operations are authorized by this entry.
 
 ## Archived or abandoned work
 

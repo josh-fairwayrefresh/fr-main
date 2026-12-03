@@ -251,6 +251,26 @@ authorized for Hosting publication.
 | Source validation | Reused the approved implementation evidence: the 12 focused frontend tests passed and the production build and accepted-asset check passed for the exact candidate. No redundant tests or rebuild were performed during post-deployment qualification. | Production verification was read-only. |
 | CPO acceptance | The CPO confirmed the Placeholder Hills dashboard identity and accepted the production qualification on 2026-12-02. | A-05 through A-08 and INC-02 are complete; INC-03 is next. |
 
+## INC-04 Admin Customer and User Management — production release (2026-12-02)
+
+**State:** The Lead Architect approved the exact release artifacts and the
+previously authorized INC-04 release was deployed on 2026-12-02. Production
+qualification on Placeholder Hills and CPO acceptance remain outstanding.
+PR #56 was reviewed at head `4102c65fedeb679756447f93e87c96e2784bdb97` and
+merged to `main` at `25e787dfec23a6176886d05c5ae6b08c05b6af04`
+(`a725b476753a365d937a821a4aa329756e739496` tree).
+
+| Area | Production state and evidence | Preservation / recovery |
+|---|---|---|
+| Admin | Service `fairway-admin`; Ready revision `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, serving 100%. Runtime identity remains `fairway-admin-prod@savvy-kit-496703-r5.iam.gserviceaccount.com`; the non-image configuration fingerprint remains `b8012e7e518e09f5e0c76ea7ad961edb5c908456c5d220d670a99261c4c3ceb2`. | Immediate rollback revision `fairway-admin-inc01-menu` remains available with image `sha256:c78c13d72d5d2d629bf8e525550aa5ae915d17dec08f16d96091853395db913b`. Existing `fairway-admin-report-projection-1118` rollback tag and all pre-existing revision tags remain; new tag `inc04-review-20261202` is retained. |
+| Admin authorization and routing | Unauthenticated `GET /api/v1/admin/users` returned 401 on the service URL and production API alias; CORS preflight from `https://app.fairwayrefresh.com` returned 204. | No authenticated user deletion or separate user-deletion qualification was performed. |
+| Hosting | Site `savvy-kit-496703-r5`; version `9c746ee7b6cb0874`, release `1796256759736000` at `2026-12-03T00:12:39.736Z` (2026-12-02 Pacific). The 130-file candidate has 6,628,429 raw bytes; raw manifest SHA-256 `4cba524665f539720c7fc4caf052dac05644ed277e2c4fd860bb17c5d92fbe01`; gzip-upload manifest SHA-256 `765a11bc214c3480071f88cef51d66020e048fc65842182f92d7716adca6d8b9`. | Immediate pre-release version `60da5d4d54506472`, release `1796171471036000`, remains finalized. Earlier version `222c914e2f7b04a0`, release `1796163776447000`, also remains finalized. |
+| Hosting integrity and routing | All 130 application files matched their approved served-byte hashes and cache policy on both production origins (260 file checks). The live version contains 132 entries including the two Firebase-managed initialization paths; their version hashes and served bytes remain unchanged. `/`, `/admin`, and the three established CUST-0001/CUST-0002 public menu routes returned 200 on both origins. | Existing Cache-Control headers and SPA rewrite were retained. No live file was copied into the candidate. |
+| Exact artifact handling | The approved gzip-upload blobs were uploaded from the preserved artifact package without rebuilding. At release time, the ignored workspace `dist` contained 33 surplus generated files (28 duplicate Driving Range signs and five duplicate icons); publication used the isolated, Architect-approved candidate and did not include those files. A subsequent local `npm run build:production` rebuilt `dist` from source, removed the stale output through Vite's normal in-root cleanup, verified all 107 accepted Driving Range assets, and produced the expected 130 files (114 public files, 15 compiled assets, and `index.html`) with no surplus. This local rebuild was not the reviewed artifact and did not publish or change production. | Preserve the exact reviewed artifact as release evidence. Do not publish a later build from `dist` unless its exact inventory and hashes receive the required review. |
+| Receiver, reporting, and production data | `fairway-button-receiver-bay-menu-1117` remained Ready at 100%; it was not redeployed. Daily reports remained on `fairway-daily-reports-00006-ngm`, Ready at 100%, with Scheduler job `fairway-daily-reports` ENABLED; no report was run or sent. No production user was deleted, no synthetic record was created, and no Customer data, operational history, service state, report configuration, QR identity, or device assignment was changed. | Existing service, Hosting, and data recovery boundaries remain in effect. |
+| Validation | Reused the accepted backend/frontend regression evidence. The exact isolated production frontend build verified all 107 accepted Driving Range assets. Post-release checks were read-only; the Admin protected route returned 401 and the production app routes and assets matched the approved candidate. | No regression suite or separate user-deletion qualification was repeated. |
+| CPO review | The revised Customers & Courses and User Management pages are live at `https://app.fairwayrefresh.com/admin` for review through normal authenticated use. | Placeholder Hills qualification and CPO acceptance remain open; INC-04 is not marked complete. |
+
 ## Current Deployment and OTA Readiness
 
 The Customer-owned operational architecture and schema-3 authorization
@@ -354,8 +374,8 @@ owns the latest CPO-reported fleet runtime validation limits.
 | Area | Latest recorded state | Last verified / evidence limit |
 |---|---|---|
 | Current fleet firmware / runtime | CPO reports OTA 0.1 installed on field units FRB-0001, FRB-0002, FRB-0003, FRB-0004 and FRB-0006; FRB-0005 alone runs OTA 1.0 (`1.0.0+4`) on the CPO's workbench | Latest CPO report 2026-11-15. FRB-0001 and FRB-0006 lack demonstrated 900-second commissioning check-ins; runtime is unvalidated, not demonstrated failed. FRB-0004 retains prior OTA error `-140`. Earlier authenticated confirmations remain dated evidence. |
-| Production Hosting | Production site `savvy-kit-496703-r5`; live version `60da5d4d54506472`, release `1796171471036000` | INC-02 candidate verified on both production origins across all 130 application files and configured cache policies. Immediate recovery target `222c914e2f7b04a0`; earlier finalized version `0a95e360cd3d7fe9`, release `1796001152147000`. See the [INC-02 release record](#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02). |
-| Production Admin / receiver | Admin `fairway-admin-inc01-menu`, image `sha256:c78c13d72d5d2d629bf8e525550aa5ae915d17dec08f16d96091853395db913b`, and receiver `fairway-button-receiver-bay-menu-1117`, both Ready at 100% | Admin promoted for INC-01 on 2026-12-01; both services remained on their accepted revisions after the INC-02 Hosting-only release. Admin rollback revision `fairway-admin-00050-wr5`; its retained rollback tag and all pre-existing tags remain. See the [INC-01](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01) and [INC-02](#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02) release records. |
+| Production Hosting | Production site `savvy-kit-496703-r5`; live version `9c746ee7b6cb0874`, release `1796256759736000` | INC-04 approved candidate verified on both production origins across all 130 application files and configured cache policies. Immediate recovery target `60da5d4d54506472`, release `1796171471036000`; earlier finalized version `222c914e2f7b04a0`, release `1796163776447000`. See the [INC-04 release record](#inc-04-admin-customer-and-user-management--production-release-2026-12-02). |
+| Production Admin / receiver | Admin `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, and receiver `fairway-button-receiver-bay-menu-1117`, both Ready at 100% | Admin rollback revision `fairway-admin-inc01-menu` and retained `fairway-admin-report-projection-1118` tag remain available; all pre-existing tags were preserved. The receiver was not redeployed. See the [INC-04 release record](#inc-04-admin-customer-and-user-management--production-release-2026-12-02). |
 | CUST-0002 menu qualification | Active Cart and Restaurant menus at `/cartmenus/cust-0002_cart_menu` and `/cartmenus/cust-0002_restaurant_menu`; both management dashboards verified | CPO accepted the INC-01 qualification 2026-12-01 and reconfirmed the Cart Inventory Dashboard identity during INC-02 qualification on 2026-12-02. See the [INC-01](#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01) and [INC-02](#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02) qualification records. |
 | OTA implementation | **Prototype 4.0 — CPO field-validated stable firmware baseline** (2026-11-11); per-device capability eligibility is retired in production (2026-11-15) | Published releases, immutable artifacts, device records and assignments are unchanged by this deployment. All six devices are selectable. FRB-0002 retains a pre-existing active-assignment Course mismatch, separate from capability eligibility; see the [release record](#ota-capability-gate-retirement-production-release-2026-11-15). |
 | Approved firmware / qualification | `OTA-0.1-r4` (`0.1.0+6`) is the USB bootstrap; `OTA-0.1alt-r4` (`0.1.0+7`) and `OTA-1.0-r4` (`1.0.0+4`) are approved successor identities | r4 acceptance/publication and FRB-0005 autonomous transitions are recorded in dated release evidence. Earlier r3 builds are superseded lineage, not current unaccepted candidates. No physical rollback/interrupted-download recovery qualification is inferred. |
@@ -11199,8 +11219,9 @@ The Admin UI calls these backend routes with the current Firebase ID token. It d
   retrieval returned `complete: true` with four entries (three provisioned and
   one not provisioned). The CPO accepted the production behavior and the
   Customer/Course user workflow on 2026-10-13. At that release, orphan-record
-  cleanup was deferred until after the Monarch Bay pilot. It is now implemented
-  in the local INC-04 candidate, but is not production-deployed or qualified.
+  cleanup was deferred until after the Monarch Bay pilot. It was subsequently
+  implemented and deployed through INC-04. The revised lifecycle is not
+  separately production-qualified; see the INC-04 release record.
 
 The command routes use the existing per-device `X-Fairway-Device-Key` authentication. COMPLETE transactionally creates one deterministic per-device command correlated to the originating request; poll returns only the exact active, pending, unexpired command, and acknowledgement transactionally rechecks backend-owned expiry while preserving idempotent replay of an already-acknowledged command. The demand-window query requires the repository-controlled composite index in `fairway_webapp/cart_operator_dashboard/firestore.indexes.json`. The backend, dashboard, and index were deployed and validated during Stage B2; FRB-0002 acknowledged an exact correlated COMPLETE and ended its local demand window early.
 
@@ -11322,8 +11343,9 @@ npm --prefix fairway_webapp/cart_operator_dashboard test
 npm --prefix fairway_webapp/cart_operator_dashboard run build:production
 ```
 
-The build script runs `validate:production` before Vite builds `dist`. Review
-the build output and confirm the production configuration before deployment.
+The build script runs `validate:production` before Vite builds `dist`; Vite
+clears its in-project output directory before writing the new build. Review the
+build output and confirm the production configuration before deployment.
 Then run the production Hosting command from
 `fairway_webapp/cart_operator_dashboard/`:
 
