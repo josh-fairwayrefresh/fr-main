@@ -114,13 +114,16 @@ focused Admin browser validation passed at 375, 768 and 1440 pixels, covering
 Customer menu controls, QR preview/download, user grouping, permission editing,
 deletion confirmations and responsive layout. The production frontend build
 verified all 107 accepted Driving Range assets. Admin revision
-`fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874` are live.
-The CPO accepted the delivered Customers & Courses and User Management
-presentation refinements. A subsequent staff Course-assignment defect has
-been corrected in a locally validated source-only candidate; it is not
-deployed and awaits independent review. Placeholder Hills qualification and
-overall INC-04 acceptance remain outstanding; no production user deletion or
-data mutation was performed. The approved
+`fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874` were the
+initial live release. The CPO accepted the delivered Customers & Courses and
+User Management presentation refinements. The staff Course-assignment
+correction was subsequently merged through PR #57 and deployed on 2026-12-03:
+Admin revision `fairway-admin-inc04-staffassign-20261203` and Hosting version
+`4036f44159b175fb` are live. The CPO will perform the intended Monarch Bay
+assignment changes through normal Admin use; the release did not mutate
+production staff records. Placeholder Hills qualification and overall INC-04
+acceptance remain outstanding; no production user deletion or data mutation
+was performed. The approved
 property-specific Driving Range bay-count and sign-generation requirement is
 recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).
@@ -128,7 +131,8 @@ See the
 [accepted increment record](ARCHITECTURAL_REVIEW_BRIEF.md#8-prioritized-roadmap-to-done),
 [INC-01 qualification evidence](DEPLOYMENT_GUIDE.md#inc-01-inventorymenu-provisioning--production-qualification-and-cpo-acceptance-2026-12-01),
 the [INC-02 release and qualification record](DEPLOYMENT_GUIDE.md#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02),
-and [INC-04 production release record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--production-release-2026-12-02).
+and [INC-04 initial production release record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02)
+and [INC-04 corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignment-correction--production-release-2026-12-03).
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are

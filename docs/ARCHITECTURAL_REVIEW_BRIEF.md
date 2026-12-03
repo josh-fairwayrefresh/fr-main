@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses and User Management presentation refinements. A locally validated staff Course-assignment correction awaits independent review and is not deployed; Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses and User Management presentation refinements. The corrective staff Course-assignment patch is also deployed; Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
 
 ---
 
@@ -779,10 +779,11 @@ recommendation to complete B-01, B-02, B-05, and C-01 without application
 changes. These roadmap items are complete. INC-04 is the current increment;
 its implementation and local verification are complete. The CPO accepted the
 delivered Customers & Courses and User Management presentation refinements.
-A subsequent staff Course-assignment defect has a locally validated,
-source-only correction awaiting independent review; it is not deployed. The
-approved release remains deployed to production, while Placeholder Hills
-qualification and overall INC-04 acceptance remain outstanding. The released implementation includes
+The subsequent staff Course-assignment defect was corrected through reviewed
+PR #57 and deployed on 2026-12-03; the CPO will make the intended production
+assignments through normal Admin use. No production staff record was changed
+by the release. Placeholder Hills qualification and overall INC-04 acceptance
+remain outstanding. The released implementation includes
 Customer-grouped Admin User Management and permanent
 Authentication/access-record deletion under the existing identity and
 authorization owners; CAP-04 records its coverage. Preserve B-05's accepted
@@ -806,9 +807,18 @@ Driving Range assets. The accepted source is deployed at `main` commit
 `fairway-admin-inc04-20261202` and Hosting version `9c746ee7b6cb0874`.
 The corrective patch's customer-owned and legacy backend suites, focused
 staff-editor browser regression at 375, 768 and 1440 pixels, and production
-frontend build pass; no production deployment or mutation was performed.
-Production verification was read-only; no production user deletion or data
-mutation was performed. See the [deployment record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--production-release-2026-12-02)
+frontend build passed and were reused for release. PR #57 head
+`d69ae74177ec26f3d13eac33e8802245a5cf11e1` was merged at
+`fe77c4faf8424982424dba89deebee8d685028b9` (tree
+`d8911ab32e22510ac6773926cda20b6623b46a22`). It is deployed as Admin
+revision `fairway-admin-inc04-staffassign-20261203`, image
+`sha256:c2860776a9206ccab50148bbd477b4ce4f41b5cd524d3fa4bd54d2d26e7d49e7`,
+and Hosting version `4036f44159b175fb`, release `1796270240805000`.
+Production verification was read-only; no production user deletion,
+assignment change, or data mutation was performed. Placeholder Hills
+qualification and overall INC-04 acceptance remain open. See the [initial
+deployment record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02)
+and [corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignment-correction--production-release-2026-12-03)
 for exact image/release identities and artifact evidence.
 B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
 applicable production qualification and acceptance.

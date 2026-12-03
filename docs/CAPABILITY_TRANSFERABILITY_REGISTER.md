@@ -1,7 +1,7 @@
 # Capability Transferability and Provisioning Register
 
 **Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 local implementation, validation and production release are complete; its roadmap items remain incomplete pending Placeholder Hills qualification and CPO acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
-**Evidence baseline:** Accepted `main` at `25e787dfec23a6176886d05c5ae6b08c05b6af04` (tree `a725b476753a365d937a821a4aa329756e739496`), the INC-04 production release record, and current subsystem owner documents.
+**Evidence baseline:** Accepted `main` at `fe77c4faf8424982424dba89deebee8d685028b9` (tree `d8911ab32e22510ac6773926cda20b6623b46a22`), the INC-04 initial and corrective production release records, and current subsystem owner documents.
 
 This is the single canonical map of released Fairway Refresh capabilities,
 their shared implementation, Customer-owned configuration and resources,
@@ -236,15 +236,16 @@ configured, or a user is entitled to it.
   cross-Customer qualification remains B-04/B-12.
 - **Admin coverage:** Supported account creation, grants, password changes,
   activation state, Customer-grouped reconciliation, permanent Auth/access
-  deletion, and staff workflows are released through INC-04.
+  deletion, and staff workflows are released through INC-04. The staff
+  Course-assignment correction is deployed through PR #57.
   Reconciliation exposes missing, invalid, and orphaned access records without
   silently granting access.
 - **Remaining gap:** No separate production user-deletion exercise was
   performed or claimed. The CPO accepted the delivered Admin presentation;
-  the subsequently reported staff Course-assignment defect has a locally
-  validated source correction awaiting independent review and deployment.
-  Broader cross-Customer qualification remains under B-04/B-12. Invitations
-  and self-service recovery are not current requirements.
+  the staff Course-assignment defect is corrected and deployed, with actual
+  production assignment changes remaining CPO-managed. Broader
+  cross-Customer qualification remains under B-04/B-12. Invitations and
+  self-service recovery are not current requirements.
 - **Roadmap reference:** B-04, B-12, and C-01.
 
 ### CAP-05 — Cart request operations and physical-button service

@@ -251,16 +251,15 @@ authorized for Hosting publication.
 | Source validation | Reused the approved implementation evidence: the 12 focused frontend tests passed and the production build and accepted-asset check passed for the exact candidate. No redundant tests or rebuild were performed during post-deployment qualification. | Production verification was read-only. |
 | CPO acceptance | The CPO confirmed the Placeholder Hills dashboard identity and accepted the production qualification on 2026-12-02. | A-05 through A-08 and INC-02 are complete; INC-03 is next. |
 
-## INC-04 Admin Customer and User Management — production release (2026-12-02)
+## INC-04 Admin Customer and User Management — initial production release (2026-12-02)
 
-**State:** The Lead Architect approved the exact release artifacts and the
-previously authorized INC-04 release was deployed on 2026-12-02. Production
-qualification on Placeholder Hills and overall INC-04 acceptance remain
-outstanding. The CPO accepted the delivered Customers & Courses and User
-Management presentation refinements. A subsequent staff Course-assignment
-defect has a locally validated, source-only correction awaiting independent
-review; it has not been deployed. The production identities below remain
-unchanged.
+**State at this release:** The Lead Architect approved the exact release
+artifacts and the previously authorized INC-04 release was deployed on
+2026-12-02. Production qualification on Placeholder Hills and overall INC-04
+acceptance remain outstanding. The CPO accepted the delivered Customers &
+Courses and User Management presentation refinements. The staff
+Course-assignment correction was not part of this initial release; its
+subsequent production release is recorded below.
 PR #56 was reviewed at head `4102c65fedeb679756447f93e87c96e2784bdb97` and
 merged to `main` at `25e787dfec23a6176886d05c5ae6b08c05b6af04`
 (`a725b476753a365d937a821a4aa329756e739496` tree).
@@ -269,13 +268,41 @@ merged to `main` at `25e787dfec23a6176886d05c5ae6b08c05b6af04`
 |---|---|---|
 | Admin | Service `fairway-admin`; Ready revision `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, serving 100%. Runtime identity remains `fairway-admin-prod@savvy-kit-496703-r5.iam.gserviceaccount.com`; the non-image configuration fingerprint remains `b8012e7e518e09f5e0c76ea7ad961edb5c908456c5d220d670a99261c4c3ceb2`. | Immediate rollback revision `fairway-admin-inc01-menu` remains available with image `sha256:c78c13d72d5d2d629bf8e525550aa5ae915d17dec08f16d96091853395db913b`. Existing `fairway-admin-report-projection-1118` rollback tag and all pre-existing revision tags remain; new tag `inc04-review-20261202` is retained. |
 | Admin authorization and routing | Unauthenticated `GET /api/v1/admin/users` returned 401 on the service URL and production API alias; CORS preflight from `https://app.fairwayrefresh.com` returned 204. | No authenticated user deletion or separate user-deletion qualification was performed. |
-| Staff Course assignment correction | Customer-owned validation now checks canonical Course records within the owning Customer, allowing an assigned Driving Range Course without a cart inventory asset. Customer-owned and legacy backend suites, the focused add/remove browser regression at 375, 768 and 1440 pixels, and the production frontend build passed. | Source-only candidate; independent Architect review and separate production authorization remain required. No production data or deployment was changed. |
+| Staff Course assignment correction | Customer-owned validation now checks canonical Course records within the owning Customer, allowing an assigned Driving Range Course without a cart inventory asset. Customer-owned and legacy backend suites, the focused add/remove browser regression at 375, 768 and 1440 pixels, and the production frontend build passed. | The correction was not in this initial release; see the separately approved and deployed 2026-12-03 corrective release below. No production staff assignment was changed. |
 | Hosting | Site `savvy-kit-496703-r5`; version `9c746ee7b6cb0874`, release `1796256759736000` at `2026-12-03T00:12:39.736Z` (2026-12-02 Pacific). The 130-file candidate has 6,628,429 raw bytes; raw manifest SHA-256 `4cba524665f539720c7fc4caf052dac05644ed277e2c4fd860bb17c5d92fbe01`; gzip-upload manifest SHA-256 `765a11bc214c3480071f88cef51d66020e048fc65842182f92d7716adca6d8b9`. | Immediate pre-release version `60da5d4d54506472`, release `1796171471036000`, remains finalized. Earlier version `222c914e2f7b04a0`, release `1796163776447000`, also remains finalized. |
 | Hosting integrity and routing | All 130 application files matched their approved served-byte hashes and cache policy on both production origins (260 file checks). The live version contains 132 entries including the two Firebase-managed initialization paths; their version hashes and served bytes remain unchanged. `/`, `/admin`, and the three established CUST-0001/CUST-0002 public menu routes returned 200 on both origins. | Existing Cache-Control headers and SPA rewrite were retained. No live file was copied into the candidate. |
 | Exact artifact handling | The approved gzip-upload blobs were uploaded from the preserved artifact package without rebuilding. At release time, the ignored workspace `dist` contained 33 surplus generated files (28 duplicate Driving Range signs and five duplicate icons); publication used the isolated, Architect-approved candidate and did not include those files. A subsequent local `npm run build:production` rebuilt `dist` from source, removed the stale output through Vite's normal in-root cleanup, verified all 107 accepted Driving Range assets, and produced the expected 130 files (114 public files, 15 compiled assets, and `index.html`) with no surplus. This local rebuild was not the reviewed artifact and did not publish or change production. | Preserve the exact reviewed artifact as release evidence. Do not publish a later build from `dist` unless its exact inventory and hashes receive the required review. |
 | Receiver, reporting, and production data | `fairway-button-receiver-bay-menu-1117` remained Ready at 100%; it was not redeployed. Daily reports remained on `fairway-daily-reports-00006-ngm`, Ready at 100%, with Scheduler job `fairway-daily-reports` ENABLED; no report was run or sent. No production user was deleted, no synthetic record was created, and no Customer data, operational history, service state, report configuration, QR identity, or device assignment was changed. | Existing service, Hosting, and data recovery boundaries remain in effect. |
 | Validation | Reused the accepted backend/frontend regression evidence. The exact isolated production frontend build verified all 107 accepted Driving Range assets. Post-release checks were read-only; the Admin protected route returned 401 and the production app routes and assets matched the approved candidate. | No regression suite or separate user-deletion qualification was repeated. |
-| CPO review | The CPO accepted the delivered Customers & Courses and User Management presentation refinements; those pages remain live at `https://app.fairwayrefresh.com/admin`. The subsequent staff assignment defect is addressed only in the undeployed source candidate above. | Placeholder Hills qualification and overall INC-04 acceptance remain open; INC-04 is not marked complete. |
+| CPO review | The CPO accepted the delivered Customers & Courses and User Management presentation refinements; those pages remain live at `https://app.fairwayrefresh.com/admin`. | Placeholder Hills qualification and overall INC-04 acceptance remain open; INC-04 is not marked complete. |
+
+## INC-04 staff Course assignment correction — production release (2026-12-03)
+
+**State:** The reviewed INC-04 corrective patch was merged through PR #57 and
+deployed to production on 2026-12-03 after exact Hosting-artifact approval by
+the Lead Architect. The correction fixes Customer-owned staff Course
+validation for Courses without cart inventory assets, including Driving
+Range, while retaining Customer ownership checks and the separate staff
+assignment and application-login permission models. The CPO will perform the
+intended Monarch Bay assignment changes through normal Admin use; no
+production staff record was modified by this release. Placeholder Hills
+qualification and overall INC-04 acceptance remain outstanding.
+
+| Area | Production state and verification | Preservation / rollback |
+|---|---|---|
+| Source | Reviewed PR #57 head `d69ae74177ec26f3d13eac33e8802245a5cf11e1`; merged to `main` at `fe77c4faf8424982424dba89deebee8d685028b9` (tree `d8911ab32e22510ac6773926cda20b6623b46a22`). | No source divergence. Corrective branch is merged and can be removed after release records are secured. |
+| Admin | Service `fairway-admin`; Ready revision `fairway-admin-inc04-staffassign-20261203`, image `sha256:c2860776a9206ccab50148bbd477b4ce4f41b5cd524d3fa4bd54d2d26e7d49e7`, serving 100%. The existing production runtime identity was retained. The non-image revision specification matched the preceding INC-04 revision. | Immediate rollback revision `fairway-admin-inc04-20261202`, image `sha256:1507bc3ce63dc1993abad96facf2b8a2c4f9512b22bebf9c02c5e7d3ce91dbbc`, remains Ready and tagged `inc04-review-20261202`. Earlier rollback revisions and tags remain. |
+| Admin routing and authorization | The configured production Admin API returned 401 for unauthenticated `GET /api/v1/admin/users`; CORS preflight from `https://app.fairwayrefresh.com` returned 204. The zero-traffic tagged revision passed the same checks before promotion. | No authenticated production staff assignment or user mutation was performed. |
+| Hosting | Site `savvy-kit-496703-r5`; version `4036f44159b175fb`, release `1796270240805000` at `2026-12-03T03:57:20.805Z`. The approved artifact contains 130 application files and 6,628,920 raw bytes; raw manifest SHA-256 `95c72ef6a017c84b64eaa052daf9f5dfd9dc7ef3e61a644fc30cf0b6be8a2990`; gzip-upload manifest SHA-256 `1cbce74132d746ac55b4ab2e5b80e94e9009a61769d43a03c0c414b0c90aa0ab`. | Immediate rollback version `9c746ee7b6cb0874`, release `1796256759736000`, remains FINALIZED. Earlier version `60da5d4d54506472` also remains FINALIZED. |
+| Hosting integrity and routing | All 130 application files matched their approved served-byte hashes and configured cache policies on both production origins (260 file checks). Both origins served `/` and `/admin` with HTTP 200. The version contains 132 entries including the two Firebase-managed initialization paths; their version hashes and served bytes are unchanged. Existing headers and SPA rewrite were retained. | No live file was copied into the candidate. |
+| Exact artifact handling | The shared ignored `dist` output contained 141 files, including 11 unexpected duplicate files. It was not published. The exact approved 130-file artifact was preserved in an isolated output directory, rehashed immediately before publication, and uploaded through the authenticated Hosting REST workflow. Two Firebase-managed initialization files were preserved unchanged. | Exact artifact evidence is retained at `/Users/DuplexLoop/fairway-builds/fairway-admin-inc04-staff-assignment-20261202/hosting/isolated/`. The standard output contamination remains a build-hygiene limitation; validate or isolate future release output before publication. |
+| Receiver and production data | `fairway-button-receiver-bay-menu-1117` remained Ready at 100%; it was not redeployed. No Customer data, operational history, service state, report configuration, QR identity, device assignment, staff assignment, or authentication record was changed. | Existing receiver, service, and data recovery boundaries remain in effect. |
+| Validation | Reused the accepted PR #57 evidence: customer-owned backend (47 tests), legacy backend (168 tests), frontend (115 tests), focused add/remove browser regression at 375, 768 and 1440 pixels, and production frontend build with all 107 accepted Driving Range assets. Post-release checks were read-only. | No regression suite or user-deletion qualification was repeated. |
+
+The exact preserved Hosting artifact and release verification evidence are
+recorded in the artifact package linked above. The staff editor is available
+at `https://app.fairwayrefresh.com/admin`; production assignment changes remain
+for the CPO to perform.
 
 ## Current Deployment and OTA Readiness
 
