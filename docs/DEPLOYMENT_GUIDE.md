@@ -283,10 +283,11 @@ deployed to production on 2026-12-03 after exact Hosting-artifact approval by
 the Lead Architect. The correction fixes Customer-owned staff Course
 validation for Courses without cart inventory assets, including Driving
 Range, while retaining Customer ownership checks and the separate staff
-assignment and application-login permission models. The CPO will perform the
-intended Monarch Bay assignment changes through normal Admin use; no
-production staff record was modified by this release. Placeholder Hills
-qualification and overall INC-04 acceptance remain outstanding.
+assignment and application-login permission models. The CPO accepted the
+deployed correction on 2026-12-03; intended Monarch Bay assignment changes
+remain CPO-managed, and no production staff record was modified by this
+release. Placeholder Hills qualification and overall INC-04 acceptance remain
+outstanding.
 
 | Area | Production state and verification | Preservation / rollback |
 |---|---|---|
@@ -303,6 +304,56 @@ The exact preserved Hosting artifact and release verification evidence are
 recorded in the artifact package linked above. The staff editor is available
 at `https://app.fairwayrefresh.com/admin`; production assignment changes remain
 for the CPO to perform.
+
+## INC-04 integration audit — local evidence and qualification readiness (2026-12-03)
+
+**State:** The local integration audit and deterministic Hosting workflow
+validation are complete for independent Architect review. No production
+correction has been demonstrated that requires deployment. Placeholder Hills
+qualification and INC-04 closure remain open.
+
+The audit traced CAP-01 through CAP-16 using the existing Capability
+Transferability Register, each capability's authoritative owner, and its
+established integration contracts. The customer-owned operational regression
+command passed 47 tests. Firestore emulator verification passed for credential
+lifecycle (8/8), Customer operations, reporting, QR requests, suspended-service
+request handling, and Customer asset authorization rules. The already
+accepted Admin/browser and firmware evidence was reused only where application
+source was unchanged; no user-deletion or physical-device exercise was added.
+Exact harness coverage and boundaries are recorded in the
+[Capability Transferability Register](CAPABILITY_TRANSFERABILITY_REGISTER.md#inc-04-integration-audit--coverage-and-evidence-2026-12-03).
+
+The emulator review found stale fixtures that still represented Course-owned
+service state and report relationships. Those test fixtures now use the
+accepted Customer-owned `services/{serviceId}` and request `service_id`
+contracts, and pass in the isolated emulator. The QR integration harness uses
+a sandbox-prefixed project ID accepted by the runtime environment guard.
+These corrections change no production source or data.
+
+The reusable Hosting release utility passed its local 8-test suite. The
+production build writes only to `.release/hosting-production`, produced 130
+files, and verified all 107 accepted Driving Range assets. The legacy ignored
+`dist` remains at 141 files and is not read, cleared, or published by the
+production build. No live Hosting REST transaction or production deployment
+was performed to validate this tooling.
+
+Read-only production inspection confirmed the public CUST-0002 Cart Menu
+identifies Placeholder Hills. It currently shows one active Shots category,
+whereas the dated B-06 record described Beer and Shots. This may reflect
+subsequent legitimate inventory activity; no inventory state was changed.
+Reconcile current content in the authenticated Cart Inventory view before
+asserting current stock/menu preservation. The integrated browser is
+unauthenticated at `/admin`, so authenticated Admin provisioning, staff,
+reporting, fleet, credential, and OTA surfaces were not exercised in
+production. Do not infer a production defect from this access limitation.
+
+No production data, service state, report configuration, access, Device
+assignment, credential, menu identity, or historical record was changed.
+CUST-0001 was not accessed for mutation, and no production report, device
+request, OTA assignment, firmware operation, or user deletion was performed.
+Independent Architect review must precede any correction deployment. The
+remaining production qualification is bounded by the D-006 preservation
+requirements and the current evidence limitations above.
 
 ## Current Deployment and OTA Readiness
 
@@ -11293,7 +11344,8 @@ Repository-Derived and Historical Web Deployment Facts:
 - Sandbox build command: npm run build:sandbox (package.json)
 - Sandbox local dev command: npm run dev:sandbox (package.json)
 - Production Hosting config: `firebase.json`, with explicit site
-  `savvy-kit-496703-r5`, `public: dist`, and SPA rewrite to `/index.html`.
+  `savvy-kit-496703-r5`, `public: .release/hosting-production`, and SPA
+  rewrite to `/index.html`.
 - Sandbox Hosting config: `firebase.sandbox.json`, with explicit site
   `fairway-refresh-sandbox-260930` and the same `dist` SPA content.
 - Primary production application origin: `https://app.fairwayrefresh.com`
@@ -11314,17 +11366,19 @@ Repository-Derived and Historical Web Deployment Facts:
   - `npx firebase-tools deploy --config firebase.json --only hosting --project savvy-kit-496703-r5 --non-interactive`
 - Always pass the explicit config, project, and `--only hosting`. The production
   config pins the production site; the sandbox config pins the sandbox site.
-  The production command deploys only `dist` Hosting content and does not
-  deploy the Firestore rules/indexes also declared in `firebase.json`, Functions,
-  or other Firebase resources.
+  The production command deploys only `.release/hosting-production` Hosting
+  content and does not deploy the Firestore rules/indexes also declared in
+  `firebase.json`, Functions, or other Firebase resources.
 
 ### Production Hosting release integrity
 
 Firebase Hosting publishes a complete snapshot of the configured `public`
-directory; for this application, that directory is `dist`. A Hosting-only
-deployment limits which Firebase product is deployed. It does not merge only
-changed application files or preserve live files omitted from the candidate
-artifact.
+directory; for production, that directory is the isolated
+`.release/hosting-production` build output. Sandbox builds continue to use
+`dist`. A Hosting-only deployment limits which Firebase product is deployed.
+It does not merge only changed application files or preserve live files omitted
+from the candidate artifact. The ignored legacy `dist` directory is not a
+production input and must not be copied into the candidate.
 
 Before recommending a production Hosting deployment:
 
@@ -11355,7 +11409,8 @@ Before recommending a production Hosting deployment:
    history rollback procedure when restoration is required.
 
 Candidate completeness is established upstream from controlled source, not
-reconstructed from live Hosting. The production frontend build verifies that
+reconstructed from live Hosting. The production frontend build clears and
+writes only its isolated output, then verifies that
 the version-controlled Driving Range sign assets match the accepted mapping,
 installation PDF, complete file count, and content fingerprint; an incomplete
 or altered asset set fails the build before deployment. Live comparison remains
@@ -11376,9 +11431,10 @@ npm --prefix fairway_webapp/cart_operator_dashboard test
 npm --prefix fairway_webapp/cart_operator_dashboard run build:production
 ```
 
-The build script runs `validate:production` before Vite builds `dist`; Vite
-clears its in-project output directory before writing the new build. Review the
-build output and confirm the production configuration before deployment.
+The build script runs `validate:production` before Vite clears and builds only
+`.release/hosting-production`; it does not read, clear, or publish `dist`.
+Review the isolated build and confirm the production configuration before
+deployment.
 Then run the production Hosting command from
 `fairway_webapp/cart_operator_dashboard/`:
 
@@ -11387,9 +11443,9 @@ npx firebase-tools deploy --config firebase.json --only hosting \
   --project savvy-kit-496703-r5 --non-interactive
 ```
 
-If CLI authentication is unavailable, use the established authenticated REST
-workflow below for the same reviewed artifact; do not rebuild, copy live assets
-into the candidate or weaken authentication.
+For releases requiring preserved exact-artifact evidence, use the authenticated
+REST workflow below. Do not rebuild, copy live assets into the candidate or
+weaken authentication.
 
 For sandbox, substitute `firebase.sandbox.json` and
 `fairway-refresh-sandbox-260930`; never omit explicit config, project, or
@@ -11412,6 +11468,96 @@ tokens in process memory only; never paste them into chat, command arguments,
 logs or stored evidence. Verify TLS using the installed trusted CA bundle
 (the recorded macOS Python path used `/etc/ssl/cert.pem`); never disable TLS
 verification.
+
+The reusable implementation is
+[`hosting_release.py`](../fairway_webapp/cart_operator_dashboard/scripts/hosting_release.py).
+It packages a clean committed build into an external, non-overwriting artifact
+directory; records raw and deterministic gzip-upload manifests and the
+converted ServingConfig; and separates local preparation, staging, publication,
+and read-only live verification. It requires the exact Architect-approved raw
+manifest, gzip-upload manifest, and ServingConfig hashes before staging or
+publishing. The OAuth token and returned upload URL remain in process memory;
+diagnostics omit token, signed URL, and response-body contents. The utility
+validates the trusted Firebase upload host and keeps TLS verification enabled.
+No production mutation is needed to validate local packaging or manifest
+checks.
+
+From `fairway_webapp/cart_operator_dashboard/`, prepare and verify an artifact
+after the reviewed source commit is clean and the production build has passed:
+
+```sh
+python3 scripts/hosting_release.py prepare \
+  --source-dir .release/hosting-production \
+  --config firebase.json \
+  --project savvy-kit-496703-r5 \
+  --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting
+python3 scripts/hosting_release.py verify-artifact \
+  --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting
+```
+
+Provide the `sourceCommit`, `sourceTree`, `rawManifestSha256`,
+`gzipUploadManifestSha256`, and `hostingConfigSha256` from that preserved
+package to the Lead Architect. Do not rebuild, overwrite, or alter the package
+after its exact-artifact review. After review, stage the version without
+changing live traffic:
+
+```sh
+python3 scripts/hosting_release.py stage \
+  --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting \
+  --project savvy-kit-496703-r5 \
+  --principal '<authorized-google-cloud-principal>' \
+  --review-reference '<architect-review-reference>' \
+  --approved-raw-manifest-sha256 '<approved-raw-hash>' \
+  --approved-gzip-manifest-sha256 '<approved-gzip-hash>' \
+  --approved-hosting-config-sha256 '<approved-config-hash>' \
+  --ca-bundle /etc/ssl/cert.pem
+```
+
+Staging captures the current live release, its FINALIZED rollback version, and
+the hashes for all Firebase-managed `/__/firebase/` initialization paths
+before creating a candidate. It uploads only hashes Firebase requests,
+verifies the complete candidate inventory and configuration, and finalizes
+the version without publishing it. The resulting `deployment-state.json`
+contains release identities and hashes only; it is not part of the immutable
+artifact manifests and contains no credentials.
+
+Publish only when the exact reviewed hashes still match and the staged rollback
+version is still live. The separate `publish` command requires an explicit
+production confirmation:
+
+```sh
+python3 scripts/hosting_release.py publish \
+  --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting \
+  --project savvy-kit-496703-r5 \
+  --principal '<authorized-google-cloud-principal>' \
+  --review-reference '<architect-review-reference>' \
+  --approved-raw-manifest-sha256 '<approved-raw-hash>' \
+  --approved-gzip-manifest-sha256 '<approved-gzip-hash>' \
+  --approved-hosting-config-sha256 '<approved-config-hash>' \
+  --ca-bundle /etc/ssl/cert.pem \
+  --confirm-production
+```
+
+After publication, run the read-only verification against both production
+origins and every applicable SPA route:
+
+```sh
+python3 scripts/hosting_release.py verify-live \
+  --artifact-dir /Users/DuplexLoop/fairway-builds/<unique-release>/hosting \
+  --project savvy-kit-496703-r5 \
+  --principal '<authorized-google-cloud-principal>' \
+  --ca-bundle /etc/ssl/cert.pem \
+  --origin https://app.fairwayrefresh.com \
+  --origin https://savvy-kit-496703-r5.web.app \
+  --route /cartmenus/cust-0001_cart_menu \
+  --route /cartmenus/cust-0002_restaurant_menu
+```
+
+Verification checks the live release identity, exact complete file inventory,
+approved gzip hashes, unchanged Firebase-managed initialization hashes,
+served-byte SHA-256 values, configured Cache-Control values, and HTTP 200 on
+the selected routes. Preserve the package and its deployment state with the
+release evidence. Never use a production deploy merely to test this tooling.
 
 Under `https://firebasehosting.googleapis.com/v1beta1`:
 

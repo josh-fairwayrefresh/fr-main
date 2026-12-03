@@ -91,6 +91,7 @@ fairway-mcuboot-production.pem
 node_modules/
 dist/
 .firebase/
+/fairway_webapp/cart_operator_dashboard/.release/
 
 # Generated test and Python artifacts
 *.log

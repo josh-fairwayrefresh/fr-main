@@ -119,11 +119,11 @@ initial live release. The CPO accepted the delivered Customers & Courses and
 User Management presentation refinements. The staff Course-assignment
 correction was subsequently merged through PR #57 and deployed on 2026-12-03:
 Admin revision `fairway-admin-inc04-staffassign-20261203` and Hosting version
-`4036f44159b175fb` are live. The CPO will perform the intended Monarch Bay
-assignment changes through normal Admin use; the release did not mutate
-production staff records. Placeholder Hills qualification and overall INC-04
-acceptance remain outstanding; no production user deletion or data mutation
-was performed. The approved
+`4036f44159b175fb` are live. The CPO accepted the deployed staff
+Course-assignment correction on 2026-12-03; intended Monarch Bay assignment
+changes remain CPO-managed, and the release did not mutate production staff
+records. Placeholder Hills qualification and overall INC-04 acceptance remain
+outstanding; no production user deletion or data mutation was performed. The approved
 property-specific Driving Range bay-count and sign-generation requirement is
 recorded as
 [D-012](ARCHITECTURAL_REVIEW_BRIEF.md#d-012--property-specific-driving-range-bay-registers-and-signs).
@@ -133,6 +133,17 @@ See the
 the [INC-02 release and qualification record](DEPLOYMENT_GUIDE.md#inc-02-shared-product-quick-wins--production-release-and-cpo-acceptance-2026-12-02),
 and [INC-04 initial production release record](DEPLOYMENT_GUIDE.md#inc-04-admin-customer-and-user-management--initial-production-release-2026-12-02)
 and [INC-04 corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignment-correction--production-release-2026-12-03).
+
+The current INC-04 integration audit covers CAP-01 through CAP-16 in the
+[Capability Transferability Register](CAPABILITY_TRANSFERABILITY_REGISTER.md#inc-04-integration-audit--coverage-and-evidence-2026-12-03).
+Customer-owned emulator and operational regressions pass, and the deterministic
+Hosting workflow is locally validated. No production data was changed. The
+integrated browser is not authenticated for Admin; read-only inspection of the
+Placeholder Hills public Cart Menu showed one active Shots category, differing
+from the dated B-06 snapshot of Beer and Shots. Reconcile this current content
+through the authenticated inventory view before asserting present stock.
+Production qualification and INC-04 acceptance remain open pending independent
+Architect review and the bounded evidence gaps recorded in the register.
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are

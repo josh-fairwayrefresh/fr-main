@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses and User Management presentation refinements. The corrective staff Course-assignment patch is also deployed; Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
+ **Status:** Accepted working reference; INC-01, INC-02 and INC-03 complete; INC-04 production release is deployed and the CPO has accepted the delivered Customers & Courses, User Management, and staff Course-assignment refinements. Placeholder Hills qualification and overall INC-04 acceptance remain outstanding.
 
 ---
 
@@ -50,6 +50,17 @@ All work remains governed by:
 * Applicable canonical specification and operational documents.
 
 Permanent engineering decisions shall be incorporated into their designated owner documents as the corresponding development increments are completed.
+
+### Mandatory Architectural Reuse
+
+Existing capabilities that satisfy accepted product requirements shall be
+reused or extended through their authoritative owners and interfaces.
+Replacement, duplication, or bypass requires direct evidence that the existing
+capability cannot satisfy the requirement and explicit CPO approval before
+implementation. Independent architectural review shall apply this same
+standard, trace the existing implementation and its integration contracts, and
+evaluate proposed extensions against the complete existing workflow rather
+than treating a local gap as justification for a parallel capability.
 
 The Brief shall remain current throughout the Program Increment and shall be archived upon final acceptance. Any remaining future development commitments shall reside in the canonical product backlog.
 
@@ -822,6 +833,15 @@ and [corrective release record](DEPLOYMENT_GUIDE.md#inc-04-staff-course-assignme
 for exact image/release identities and artifact evidence.
 B-03, B-04, B-07, B-08, B-09, B-11, and B-12 remain incomplete pending their
 applicable production qualification and acceptance.
+
+The 2026-12-03 integration audit is recorded against CAP-01 through CAP-16 in
+the Capability Transferability Register. Customer-owned emulator paths and
+the local exact-artifact Hosting workflow pass. No product correction was
+identified in those exercised paths. Placeholder Hills qualification remains
+open: authenticated Admin workflows were unavailable in the logged-out
+qualification browser, and the current public Cart Menu differs from the
+dated B-06 inventory snapshot. Reconcile that content read-only before
+asserting current inventory preservation; do not mutate it as part of audit.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or

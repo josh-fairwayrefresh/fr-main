@@ -316,7 +316,16 @@ Build the simplest durable architecture that satisfies the product requirement.
 
 Each behavior and state shall have one authoritative owner and one source of truth.
 
-Compose features from bounded capabilities through explicit interfaces. Do not duplicate shared behavior or extend intertwined workflows, competing state, hidden coupling, or workaround architecture.
+When an existing capability satisfies an accepted requirement, reuse or extend
+it through its authoritative owner and established interfaces. Replacement,
+duplication, or bypass requires direct evidence that the existing capability
+cannot satisfy the requirement and explicit CPO approval before implementation.
+Independent architectural reviews shall apply the same standard and trace the
+existing owner and integration contracts before recommending an alternative.
+
+Compose features from bounded capabilities through explicit interfaces. Do not
+duplicate shared behavior or extend intertwined workflows, competing state,
+hidden coupling, or workaround architecture.
 
 When an architectural defect is locally correctable within the established architecture and authorized objective, correct it and continue.
 

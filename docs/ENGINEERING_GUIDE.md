@@ -56,6 +56,16 @@ for CPO/Architect decision.
 
 This section is the canonical Fairway Refresh Fidelity Mandate. Its exact text is authoritative for Fairway engineering governance and must be preserved verbatim.
 
+## Mandatory Architectural Reuse
+
+When an existing capability satisfies an accepted product requirement,
+implementation shall reuse or extend it through its authoritative owner and
+established interfaces. Replacement, duplication, or bypass requires direct
+evidence that the existing capability cannot satisfy the requirement and
+explicit CPO approval before implementation. This obligation governs both
+engineering execution and independent architectural review. Reviews shall
+trace the current owner, integration contracts, and operational dependencies
+before recommending an alternative.
 
 ## Product System Overview
 

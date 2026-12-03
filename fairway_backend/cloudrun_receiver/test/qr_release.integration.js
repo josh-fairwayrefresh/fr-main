@@ -1,5 +1,7 @@
 'use strict';
 
+process.env.FAIRWAY_OPERATIONAL_STORAGE = 'customer';
+
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { Firestore } = require('@google-cloud/firestore');
@@ -10,23 +12,100 @@ const { dispatchRequestNotifications } = require('../lib/notification_dispatch')
 const { getOperatorAssignment, getNotificationPreferences, setNotificationPreference } = require('../lib/operator_notifications');
 const { getInventoryBootstrap } = require('../lib/inventory');
 
+const PROJECT_ID = 'fairway-refresh-sandbox-qr-integration';
+const EMULATOR_HOST = '127.0.0.1:8787';
+
 async function main() {
-  if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) {
-    throw new Error('This transactional release check requires an isolated local emulator');
+  if (process.env.FIRESTORE_EMULATOR_HOST !== EMULATOR_HOST ||
+      process.env.GOOGLE_CLOUD_PROJECT !== PROJECT_ID ||
+      process.env.GCLOUD_PROJECT !== PROJECT_ID) {
+    throw new Error('This integration check requires its designated loopback emulator project');
   }
-  const db = new Firestore({ projectId: `demo-fairway-qr-${Date.now()}` });
+  for (const name of [
+    'GOOGLE_APPLICATION_CREDENTIALS',
+    'GOOGLE_OAUTH_ACCESS_TOKEN',
+    'CLOUDSDK_AUTH_ACCESS_TOKEN',
+    'CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE',
+    'GCLOUD_SERVICE_KEY',
+    'GOOGLE_CLOUD_KEYFILE_JSON',
+    'FIREBASE_TOKEN',
+  ]) {
+    if (process.env[name]) throw new Error(`Credential-bearing environment variable ${name} must be unset`);
+  }
+  const db = new Firestore({ projectId: PROJECT_ID });
   const customer = 'CUST-0001';
   const cart = 'COURSE-0001';
   const range = 'COURSE-0003';
   const cartRef = db.doc(`customers/${customer}/courses/${cart}`);
   const rangeRef = db.doc(`customers/${customer}/courses/${range}`);
-  await db.doc(`customers/${customer}`).set({ customer_name: 'Synthetic Monarch' });
+  const rangeServiceRef = db.doc(`customers/${customer}/services/${range}`);
+  await db.doc(`customers/${customer}`).set({
+    customer_name: 'Synthetic Monarch',
+    authorization_schema_version: 3,
+    operational_storage: { state: 'customer' },
+  });
   await cartRef.set({ course_name: 'Synthetic Cart', timezone: 'America/Los_Angeles', service_suspension: null });
   await rangeRef.set({ course_name: 'Synthetic Range', timezone: 'America/Los_Angeles', operation_kind: 'driving_range', service_suspension: { suspended_at: new Date() } });
-  await db.doc('customers/CUST-0002').set({ customer_name: 'Other Customer' });
+  await db.doc(`customers/${customer}/services/${cart}`).set({
+    service_id: cart,
+    course_id: cart,
+    course_name: 'Synthetic Cart',
+    timezone: 'America/Los_Angeles',
+    operation_kind: 'cart',
+    service_suspension: null,
+    asset_id: cart,
+  });
+  await rangeServiceRef.set({
+    service_id: range,
+    course_id: range,
+    course_name: 'Synthetic Range',
+    timezone: 'America/Los_Angeles',
+    operation_kind: 'driving_range',
+    service_suspension: { suspended_at: new Date() },
+  });
+  await db.doc(`customers/${customer}/assets/${cart}`).set({
+    asset_id: cart,
+    service_id: cart,
+    type: 'cart',
+    course_name: 'Synthetic Cart',
+    timezone: 'America/Los_Angeles',
+  });
+  await db.doc(`customers/${customer}/menus/cart-menu`).set({
+    name: 'Synthetic Cart',
+    type: 'cart',
+    state: 'active',
+    slug: `${customer}_cart_menu`,
+    aliases: [],
+    asset_id: cart,
+  });
+  await db.doc('customers/CUST-0002').set({
+    customer_name: 'Other Customer',
+    authorization_schema_version: 3,
+    operational_storage: { state: 'customer' },
+  });
   await db.doc('customers/CUST-0002/courses/COURSE-0002').set({ course_name: 'Other', timezone: 'America/Los_Angeles' });
-  await db.doc('user_access/operator').set({ schema_version: 2, admin: false, customer_id: customer, course_ids: [cart, range] });
-  await db.doc('user_access/foreign').set({ schema_version: 2, admin: false, customer_id: 'CUST-0002', course_ids: ['COURSE-0002'] });
+  await db.doc('customers/CUST-0002/services/COURSE-0002').set({
+    service_id: 'COURSE-0002',
+    course_id: 'COURSE-0002',
+    course_name: 'Other',
+    timezone: 'America/Los_Angeles',
+    operation_kind: 'cart',
+    service_suspension: null,
+  });
+  await db.doc('user_access/operator').set({
+    schema_version: 3,
+    admin: false,
+    customer_id: customer,
+    menu_ids: ['cart-menu'],
+    service_ids: [cart, range],
+  });
+  await db.doc('user_access/foreign').set({
+    schema_version: 3,
+    admin: false,
+    customer_id: 'CUST-0002',
+    menu_ids: [],
+    service_ids: ['COURSE-0002'],
+  });
   const bays = Array.from({ length: 52 }, (_, index) => ({
     id: `release_bay_${String(index + 1).padStart(12, '0')}`,
     bay_number: Math.floor(index / 2) + 1, bay_side: index % 2 ? 'B' : 'A',
@@ -36,7 +115,7 @@ async function main() {
   const network = 'b'.repeat(64);
   await assert.rejects(acceptQrRequest(db, bays[0].id, randomUUID(), network), { status: 409 });
   const cartBefore = (await cartRef.get()).data();
-  await rangeRef.update({ service_suspension: null });
+  await rangeServiceRef.update({ service_suspension: null });
   const assignment = await getOperatorAssignment(db, 'operator');
   assert.deepEqual((await getInventoryBootstrap(db, 'operator')).courses.map((course) => course.course_id), [cart]);
   const claim = async (bay) => (await db.doc(`qr_bays/${bay.id}`).get()).data().active_request_id;
@@ -83,7 +162,7 @@ async function main() {
   await acceptQrRequest(db, bays[0].id, randomUUID(), network);
   const fresh = await claim(bays[0]);
   assert.notEqual(fresh, a);
-  await rangeRef.update({ service_suspension: { suspended_at: new Date() } });
+  await rangeServiceRef.update({ service_suspension: { suspended_at: new Date() } });
   await assert.rejects(acceptQrRequest(db, bays[1].id, randomUUID(), network), { status: 409 });
   await transitionRequest(db, b, 'complete', assignment, 'operator');
   assert.equal(await claim(bays[1]), null);

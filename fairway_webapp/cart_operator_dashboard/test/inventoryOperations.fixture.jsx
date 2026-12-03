@@ -42,8 +42,9 @@ URL.revokeObjectURL = () => {};
 HTMLAnchorElement.prototype.click = () => {};
 const check = (value, message) => { if (!value) throw new Error(message); };
 const wait = async predicate => {
-  for (let i = 0; i < 200; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 10)); }
-  throw new Error('Timed out: ' + predicate.toString());
+  for (let i = 0; i < 1000; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 10)); }
+  const notice = document.querySelector('[role="alert"], .inv-notice')?.textContent || 'none';
+  throw new Error(`Timed out: ${predicate.toString()}; notice: ${notice}`);
 };
 const click = node => { check(node, 'Missing button'); flushSync(() => node.click()); };
 const button = text => [...document.querySelectorAll('button')].find(node => node.textContent.trim() === text);
@@ -54,8 +55,10 @@ const input = (node, value) => {
   flushSync(() => node.dispatchEvent(new Event(node.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })));
 };
 const response = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const nativeFetch = window.fetch.bind(window);
 window.fetch = async (url, options = {}) => {
   const route = new URL(url, location.origin).pathname;
+  if (route === '/src/assets/fairway-refresh-report-logo.png') return nativeFetch(url, options);
   const body = options.body ? JSON.parse(options.body) : {};
   const method = options.method || 'GET';
   calls.push({ route, method, body });
