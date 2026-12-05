@@ -319,7 +319,7 @@ test('an unassigned Device button_press records null customer/Course-local facts
   assert.ok(data.demand_window_expires_at instanceof Date);
 });
 
-test('an in_inventory (not yet deployed) Device button_press records device_state_at_request accordingly', async () => {
+test('an in_inventory Device with stale assignment is denied an operational request without persistence', async () => {
   const db = new FakeFirestore();
   const secret = await setUpDeployedDevice(db, 'FRB-0001', {});
   await db.collection('devices').doc('FRB-0001').set({ state: 'in_inventory' }, { merge: true });
@@ -330,9 +330,10 @@ test('an in_inventory (not yet deployed) Device button_press records device_stat
     headers: { 'x-fairway-device-key': secret },
   }), res);
 
-  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(res.statusCode, 403);
+  assert.strictEqual(res.body, 'Device is not deployed\n');
   const requests = await db.collection('requests').where('device_id', '==', 'FRB-0001').get();
-  assert.strictEqual(requests.docs[0].data().device_state_at_request, 'in_inventory');
+  assert.strictEqual(requests.size, 0);
 });
 
 test('a second button_press while a request is open is suppressed as a duplicate', async () => {

@@ -86,11 +86,19 @@ function createArtifactStore() {
     async upload(path, contents, metadata) {
       objects.set(path, { contents: Buffer.from(contents), metadata });
     },
+    async getMetadata(path) {
+      const object = objects.get(path);
+      if (!object) throw new Error('Artifact does not exist');
+      return {
+        size: String(object.contents.length),
+        metadata: object.metadata,
+      };
+    },
     createReadStream(path, range) {
       const { Readable } = require('stream');
       const object = objects.get(path);
       if (!object) throw new Error('Artifact does not exist');
-      return Readable.from(object.contents.subarray(range.start, range.end + 1));
+      return Readable.from(object.contents.subarray(range?.start ?? 0, (range?.end ?? object.contents.length - 1) + 1));
     },
   };
 }
@@ -426,6 +434,23 @@ test('production routes authorize Admin/device operations and stream ranged arti
   }), releaseResponse);
   assert.strictEqual(releaseResponse.statusCode, 201);
 
+  const physicalArtifactResponse = createJsonResponse();
+  await handlers.fairwayAdmin(createRequest({
+    method: 'GET',
+    path: `/api/v1/admin/ota/releases/${RELEASE_ID}/physical-artifact`,
+    headers: { authorization: 'Bearer admin-token' },
+  }), physicalArtifactResponse);
+  assert.strictEqual(physicalArtifactResponse.statusCode, 200);
+  assert.strictEqual(physicalArtifactResponse.headers['Content-Type'], 'application/octet-stream');
+  assert.strictEqual(physicalArtifactResponse.headers['Cache-Control'], 'private, no-store');
+  assert.strictEqual(physicalArtifactResponse.headers['X-Fairway-Release-Id'], RELEASE_ID);
+  assert.strictEqual(physicalArtifactResponse.headers['X-Fairway-Release-Sha256'],
+    testAcceptedReleases[RELEASE_ID]);
+  assert.strictEqual(physicalArtifactResponse.headers['X-Fairway-Signing-Fingerprint'],
+    PRODUCTION_FINGERPRINT);
+  assert.match(physicalArtifactResponse.headers['X-Fairway-Programming-Compatibility'], /^[a-f0-9]{64}$/);
+  assert.deepStrictEqual(physicalArtifactResponse.body, createArtifact());
+
   const unauthorizedAdmin = createJsonResponse();
   await handlers.fairwayAdmin(createRequest({
     method: 'POST',
@@ -575,6 +600,17 @@ test('release registration validates version identity, hardware, digest, and sig
     ota.registerRelease({ ...createReleaseBody(), hardware_ids: ['nrf9160dk/nrf9160/ns'] }, 'admin-1'),
     (error) => error instanceof OtaError && error.code === 'unsupported_hardware'
   );
+});
+
+test('physical artifact retrieval rejects unpublished releases and stored-byte hash mismatch', async () => {
+  const { ota, artifactStore } = await setUp();
+  await assert.rejects(ota.getAdminPhysicalArtifact(RELEASE_ID),
+    (error) => error.code === 'release_unavailable');
+  await ota.registerRelease(createReleaseBody(), 'admin-1');
+  const objectPath = `ota/releases/${RELEASE_ID}/${testAcceptedReleases[RELEASE_ID]}.bin`;
+  artifactStore.objects.get(objectPath).contents[100] ^= 0xff;
+  await assert.rejects(ota.getAdminPhysicalArtifact(RELEASE_ID),
+    (error) => error.code === 'artifact_unavailable' && error.status === 409);
 });
 
 test('device assignment, authenticated discovery, artifact grant, and expiry are enforced', async () => {
@@ -837,6 +873,7 @@ test('OTA inventory, assignment and publication routes require global Admin acce
   });
   for (const [method, path] of [
     ['GET', '/api/v1/admin/ota/releases'],
+    ['GET', `/api/v1/admin/ota/releases/${RELEASE_ID}/physical-artifact`],
     ['POST', '/api/v1/admin/ota/releases'],
     ['GET', '/api/v1/admin/ota/deployments'],
     ['POST', '/api/v1/admin/ota/devices/FRB-0005/assignment'],

@@ -1,7 +1,7 @@
 # Capability Transferability and Provisioning Register
 
-**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 implementation, validation, Placeholder Hills technical qualification, and production release are complete under the CPO-delegated technical acceptance. Section 8 of the Architectural Review Brief remains the authoritative completion record.
-**Evidence baseline:** Accepted `main` at `635f4035e088cf478fc01c718bc555447af498e9` (tree `cf0f133a8a5bcaa3beff72af62e373f9d3f73866`), the INC-04 initial, corrective, and final production release records, and current subsystem owner documents.
+**Record state:** CPO-accepted INC-03 assessment; B-01, B-02, B-05, and C-01 are complete without application changes. INC-04 implementation, validation, Placeholder Hills technical qualification, and production release are complete under the CPO-delegated technical acceptance. INC-05 software implementation and local validation are in progress on the scoped branch; no workstation installation, physical programming, FRB-0005 operation, production mutation, or deployment has occurred. Section 8 of the Architectural Review Brief remains the authoritative completion record.
+**Evidence baseline:** Accepted INC-04 `main` at `635f4035e088cf478fc01c718bc555447af498e9` (tree `cf0f133a8a5bcaa3beff72af62e373f9d3f73866`), the current INC-05 scoped-branch source and test results, and current subsystem owner documents.
 
 This is the single canonical map of released Fairway Refresh capabilities,
 their shared implementation, Customer-owned configuration and resources,
@@ -154,9 +154,11 @@ deletion, Customer configuration, staff assignment, inventory, menu, service
 state, report, QR identity, credential, Device assignment, firmware, or
 operational history was changed. No physical Device operation occurred.
 
-D-011 and B-10 remain assigned to INC-05; no INC-05 implementation was
-commenced. CPO-managed content, training, commercial launch, and actual future
-user or Device operations remain outside this technical closure.
+At INC-04 closure, D-011 and B-10 remained assigned to INC-05 and no INC-05
+implementation had commenced. INC-05 is now in software implementation and
+local validation as recorded above. CPO-managed content, training, commercial
+launch, and actual future user or Device operations remain outside the
+INC-04 technical closure.
 
 ## Capability inventory
 
@@ -720,12 +722,13 @@ user or Device operations remain outside this technical closure.
 - **Transferability evidence:** Shared registry structures can represent
   additional Customers and current assignment drives request attribution.
   Existing tests do not establish preservation of all D-011 history fields
-  through cross-Customer redeployment. A D-011 request-boundary gap is
-  demonstrated: `isDeviceCommunicationAllowed` permits general communication
-  for inventory Devices, and `handleDeviceEvent` does not independently
-  require `deployed`. The existing request test changes only a previously
-  deployed Device's state to `in_inventory`, retains its Customer/Course
-  assignment, and asserts HTTP 200 plus a persisted operational request.
+  through cross-Customer redeployment. A D-011 request-boundary gap was
+  demonstrated before the current correction:
+  `isDeviceCommunicationAllowed` permits general communication for inventory
+  Devices, and `handleDeviceEvent` did not independently require `deployed`.
+  The pre-fix request test changed only a previously deployed Device's state
+  to `in_inventory`, retained its Customer/Course assignment, and asserted
+  HTTP 200 plus a persisted operational request.
   Normal lifecycle transitions clear assignment, so this is not evidence that
   a valid unassigned inventory Device can create a request or that production
   contains a stale record; it proves the request boundary trusts retained
@@ -736,31 +739,34 @@ user or Device operations remain outside this technical closure.
   inventory return, lifecycle, metadata, commissioning record, refresh, and
   export functions. **Not yet qualified** for the complete D-011
   cross-Customer lifecycle and operational-request denial invariant.
-  The request-boundary gap above is a demonstrated implementation defect.
-  Autonomous software-controlled provisioning remains planned; physical
-  deployment remains CPO-managed.
-- **Remaining gap:** INC-05 shall qualify the complete existing-workflow
-  lifecycle, identity/SIM/credential/firmware and maintenance-history
-  continuity, historical Customer attribution, current-assignment routing,
-  and denial of operational requests while in inventory. First correct the
-  demonstrated request-boundary defect so any `in_inventory` Device is
-  rejected for operational request creation even if stale assignment fields
-  remain, while preserving required management and firmware communication.
-  Replace the existing success-shaped stale-assignment test with denial and
-  zero-persistence assertions. Do not introduce a separate transfer system or
-  routine reprovisioning, credential regeneration, or firmware flashing for
-  Customer reassignment.
+  The request-boundary gap above was corrected and the focused regression
+  now requires denial and zero persistence.
+  Admin-controlled hardwired deployment is in software implementation under
+  INC-05; physical deployment remains CPO-managed.
+- **INC-05 correction:** The authoritative `handleDeviceEvent` boundary now
+  rejects operational `button_press` requests unless the Device is currently
+  `deployed`, including a stale-assignment inventory Device. The regression
+  requires HTTP 403 and zero persisted requests. Legitimate management and
+  firmware communications remain separate. The focused backend suite passes.
+- **Remaining gap:** Qualify the complete existing-workflow lifecycle,
+  identity/SIM/credential/firmware and maintenance-history continuity,
+  historical Customer attribution, current-assignment routing, and
+  operational-request denial while in inventory. Do not introduce a separate
+  transfer system or routine reprovisioning, credential regeneration, or
+  firmware flashing for Customer reassignment.
 - **Roadmap reference:** D-010–D-011, B-03, B-10/INC-05, B-12, and C-03–C-05.
 
 ### CAP-13 — Device provisioning and credential lifecycle
 
 - **Lifecycle:** **Released, partial** Admin allocation and one-time
-  credential issue/recovery. The broader autonomous CPO-administered
-  D-010/D-011 provisioning and lifecycle objective is **planned**, not yet
-  released.
-- **Status:** Admin allocation and credential issue/recovery are released;
-  autonomous CPO-administered provisioning and the complete D-010/D-011
-  lifecycle remain planned under INC-05.
+  credential issue/recovery. INC-05 extends the existing workflow with
+  hardwired deployment; complete D-010/D-011 lifecycle qualification remains
+  outstanding.
+- **Status:** Existing Provision Device is retained without redesign. The
+  INC-05 implementation hands its one-time result to hardwired initial
+  installation and adds storage-preserving hardwired updates from an exact
+  approved artifact. The one-time setup utility pins the installed runtime,
+  programmer, and commissioner paths; it has not been installed or run.
 - **Implementation owner:** Shared backend allocator, credential lifecycle,
   one-time Admin credential display, and protected USB provisioning described
   in the [Device Provisioning Guide](./DEVICE_PROVISIONING_GUIDE.md#provisioning-workflow)
@@ -774,11 +780,13 @@ user or Device operations remain outside this technical closure.
   unassigned. Credential recovery is restricted
   to the exact existing Device and lifecycle state. Physical hardware and
   protected storage are CPO-managed.
-- **Provisioning path:** Admin **Provision Device** allocates an ID and
-  displays the credential once. Admin supports existing-Device credential
-  recovery. Common firmware build/signing and USB programming use the
-  established engineering workflow; they are not yet a single Admin
-  workflow.
+- **Provisioning path:** Admin **Provision Device** still allocates an ID and
+  displays the credential once; existing-Device credential recovery is
+  unchanged. Admin hardwired deployment consumes the initial credential
+  in memory and reuses the established protected-storage commissioner.
+  Subsequent hardwired updates omit provisioning, commissioning, and
+  credential handling. Release engineering remains separate from routine
+  programming.
 - **Activation authority:** Global Admin authorizes registry/credential
   operations; production key custody and release publication follow CPO
   approval. The CPO authorizes physical programming and deployment.
@@ -792,13 +800,14 @@ user or Device operations remain outside this technical closure.
   prove a fully autonomous Customer workflow.
 - **Admin coverage:** **Partial** relative to the accepted D-010/D-011 target.
   Admin supports normal Device allocation and credential issue/recovery.
-  The complete CPO-administered provisioning/deployment workflow, including
-  any supporting local programming software, remains planned for INC-05.
-- **Remaining gap:** The planned D-010/D-011 workflow remains in INC-05. Existing
-  normal error handling is sufficient; this assessment does not recommend
-  additional operation identities, replay, or exceptional retry controls.
-  Preserve credential security, the D-011 continuity invariants, and CPO
-  physical responsibility.
+  The INC-05 candidate adds hardwired deployment through the existing Admin
+  firmware surface; the installed local bridge and physical workflow remain
+  unqualified.
+- **Remaining gap:** Physical initial-install/update qualification and
+  end-to-end lifecycle evidence remain. Preserve credential security, the
+  D-011 continuity invariants, and CPO physical responsibility. Existing
+  normal error handling remains the provisioning owner; no exceptional
+  reprovisioning or recovery product is introduced.
 - **Roadmap reference:** D-010–D-011, B-10, C-03–C-05, and INC-05.
 
 ### CAP-14 — Firmware runtime, authenticated requests, and diagnostics
@@ -844,11 +853,14 @@ user or Device operations remain outside this technical closure.
 ### CAP-15 — Approved firmware releases, OTA assignment, and confirmation
 
 - **Lifecycle:** Released OTA discovery, assignment, installation, and
-  authenticated running-version reporting. Admin-controlled end-to-end
-  provisioning and D-010/D-011 lifecycle administration remain a **planned**
-  B-10 objective.
-- **Status:** OTA workflows are released; autonomous Admin provisioning and
-  deployment remain planned.
+  authenticated running-version reporting. INC-05 adds hardwired delivery
+  through the shared Admin firmware deployment surface; physical qualification
+  and D-010/D-011 lifecycle acceptance remain outstanding.
+- **Status:** The existing OTA workflow is retained. Admin now retrieves an
+  exact approved physical artifact through its authenticated API; the service
+  rechecks stored object metadata and SHA-256. Hardwired operations do not
+  claim actual-running confirmation. The existing authenticated,
+  sequence-protected firmware report remains authoritative.
 - **Implementation owner:** Shared OTA service, release-verification and
   publication procedures, firmware delivery modules, and
   [`OtaManagement.jsx`](../fairway_webapp/cart_operator_dashboard/src/admin/OtaManagement.jsx).
@@ -865,9 +877,14 @@ user or Device operations remain outside this technical closure.
   Reassignment alone does not require firmware flashing; exact-device OTA
   assignment remains governed by the released OTA workflow.
 - **Provisioning path:** Engineering builds, signs, verifies, and publishes
-  release artifacts under the Deployment Guide. Admin reviews exact target
+  release artifacts under the Deployment Guide. Admin reviews exact OTA target
   assignments and confirms them. Devices discover/download/activate through
   their accepted OTA schedule and report confirmed running firmware.
+  Hardwired programming consumes the same approved artifact registry and
+  integrity controls. Admin displays and preserves active OTA assignments
+  during hardwired programming; physical programming does not cancel or alter
+  an assignment, and a later autonomous OTA check may still deliver its
+  target.
 - **Activation authority:** Release publication requires the established
   engineering and CPO release gates. A global Admin authorizes exact Device
   assignments; physical validation/field acceptance remains CPO-managed.
@@ -877,16 +894,17 @@ user or Device operations remain outside this technical closure.
 - **Transferability evidence:** Automated firmware/backend and release
   verification evidence exists. Physical OTA qualification is not uniform
   across Devices; the deployment owner records those exact boundaries.
-- **Admin coverage:** **Partial** relative to the planned D-010/D-011
-  objective.
-  Admin lists approved releases, previews assignments, confirms exact Device
-  targets, and displays confirmed firmware status. Engineering retains
-  release creation/signing/publication; physical programming and acceptance
-  remain CPO responsibilities.
-- **Remaining gap:** The remaining autonomous Admin provisioning/deployment
-  objective is mapped to INC-05. Current physical OTA qualification limits
-  remain evidence boundaries in the Firmware/Deployment owners; assignment
-  must not be represented as installation.
+- **Admin coverage:** **In implementation and not yet qualified** relative to
+  D-010/D-011. Admin retains the approved OTA flow and adds hardwired
+  deployment from the same exact approved artifact registry, with an
+  initial-install handoff from Provision Device. Engineering retains release
+  creation/signing/publication; CPO-controlled physical connections and
+  qualification remain separate.
+- **Remaining gap:** Mocked/local tests do not establish physical programming,
+  workstation installation, OTA regression on FRB-0005, or end-to-end
+  lifecycle qualification. Current physical OTA qualification limits remain
+  evidence boundaries in the Firmware/Deployment owners; assignment must not
+  be represented as installation.
 - **Roadmap reference:** D-010–D-011, B-10, C-03–C-05, and INC-05.
 
 ### CAP-16 — Shared hosting, backend operations, and recovery

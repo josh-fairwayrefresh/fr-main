@@ -25,6 +25,14 @@ export function toggleDevices(selected, ids, enabled) {
   return next;
 }
 
+export function bytesToBase64(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
 export function buildDeviceTree(fleet) {
   const leaf = (device) => ({ id: device.device_id, label: device.device_id, device });
   const group = (id, label, children) => ({

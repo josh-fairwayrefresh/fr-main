@@ -4,6 +4,8 @@
 // Approval is release-level: an approved release may be assigned through Admin to any
 // lifecycle-eligible device compatible with that release. The per-device decision is the
 // Admin assignment (CPO decision 2026-11-12); device scopes named in historical records are superseded.
+const USB_COMMISSIONING_COMPATIBILITY =
+  'fac90d2e84095ac55b31eb33f733eb1eea65e7c2a14ef4404d6fb12358727a7d';
 const PUBLICATION_APPROVALS = Object.freeze({
   'OTA-1.0-r4': Object.freeze({
     sha256: 'cd1ecbdf6072a5ad72b2ed1e86d6fe207c12717d5f057c6f8f1437b29db9e26e',
@@ -105,4 +107,7 @@ function publicationEligible(releaseId, digest, approvals = PUBLICATION_APPROVAL
     && /^[a-f0-9]{40}$/.test(approval.release_record_commit);
 }
 
-module.exports = { PUBLICATION_APPROVALS, RELEASE_BLOCKERS, RELEASE_REPLACEMENTS, publicationEligible };
+module.exports = {
+  PUBLICATION_APPROVALS, RELEASE_BLOCKERS, RELEASE_REPLACEMENTS,
+  USB_COMMISSIONING_COMPATIBILITY, publicationEligible,
+};

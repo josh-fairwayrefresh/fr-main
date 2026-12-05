@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02, INC-03, and INC-04 are complete. The CPO accepted the INC-04 Admin refinements and delegated technical acceptance to the Lead Architect. Placeholder Hills technical qualification and the final Restaurant Menu navigation correction were completed and verified in production on 2026-12-03. INC-05 has not commenced.
+ **Status:** Accepted working reference; INC-01, INC-02, INC-03, and INC-04 are complete. The CPO accepted the INC-04 Admin refinements and delegated technical acceptance to the Lead Architect. Placeholder Hills technical qualification and the final Restaurant Menu navigation correction were completed and verified in production on 2026-12-03. INC-05 software implementation and local validation are in progress on the scoped branch; workstation installation, physical programming, FRB-0005 operation, production mutation/deployment, and repository publication have not occurred.
 
 ---
 
@@ -765,7 +765,7 @@ Quick wins shall not become an extended cleanup exercise. Only demonstrated defe
 | B-07 | Validate Customer branding and menu transferability | Shared templates correctly use Customer-specific configuration | ☒ |
 | B-08 | Validate service and asset initialization | Applicable operational capabilities initialize correctly; a property-specific Driving Range bay count creates permanent A/B identities and printable signs from the authoritative register | ☒ |
 | B-09 | Validate reporting configuration and eligibility | Independent Customers and services receive correctly scoped reports | ☒ |
-| B-10 | Validate Admin-controlled device provisioning, lifecycle and firmware deployment | Under D-010 and D-011, the CPO can administer the full Device lifecycle through the existing Admin inventory and assignment architecture, from initial provisioning through internal inventory, Customer assignment, deployment, management, return, redeployment and retirement. Identity and operational-history invariants are defined in D-011; physical hardware operations remain CPO-managed | ☐ |
+| B-10 | Validate Admin-controlled device provisioning, lifecycle and firmware deployment | Under D-010 and D-011, retain the accepted Provision Device and fleet-lifecycle capabilities and let the CPO administer firmware deployment through the existing Admin surface using approved OTA or hardwired delivery. Initial hardwired installation starts from Provision Device output and protected-storage commissioning; repeatable subsequent updates preserve identity without reprovisioning after one-time workstation setup. Confirm existing OTA operation remains functional. Qualify the full existing lifecycle and identity/operational-history invariants; physical hardware operations remain CPO-managed | ☐ |
 | B-11 | Identify required immediate Admin improvements | Customer logo upload/replacement/clearing and property-specific Driving Range bay registration/sign export are available through Admin, with existing resources and public behavior preserved | ☒ |
 | B-12 | Conduct Placeholder Hills technical provisioning and isolation qualification | Applicable end-to-end provisioning, feature, configuration, authorization and operational journeys beyond B-06 are qualified on CUST-0002 production under task-specific authorization, preserving CUST-0001 operations; CPO-managed content, training and commercial launch are not prerequisites | ☒ |
 | B-13 | Establish evidence-based technical qualification recommendation | Architect reports validated technical capabilities, limitations and unresolved engineering constraints without assessing or gating commercial onboarding | ☐ |
@@ -856,7 +856,9 @@ both Customers, with standalone public access and existing Cart behavior
 preserved. The exact deployment evidence and qualification boundaries are in
 the Capability Transferability Register and Deployment Guide. B-12 and
 INC-04 are complete under the CPO-delegated technical acceptance. B-10 and
-D-011 remain assigned to INC-05; no INC-05 implementation was commenced.
+D-011 remain assigned to INC-05. INC-05 implementation is in progress under
+the approved scoped-branch workflow; no physical or production action has
+occurred.
 
 Category B shall establish technical capability transferability, provisioning
 integrity and Customer isolation. It does not assess commercial readiness or
@@ -872,8 +874,8 @@ evidence remain explicit.
 | ----- | ----- | ----- | ----- |
 | C-01 | Complete Admin provisioning coverage assessment | Every provisioning activity mapped to an existing or planned Admin capability | ☒ |
 | C-02 | Establish staged Admin development roadmap | All outstanding administrative capabilities have defined implementation increments | ☐ |
-| C-03 | Establish deterministic software-controlled device provisioning architecture | Define the D-010/D-011 Admin workflow and validation for the full Device lifecycle, including Customer-independent redeployment through internal inventory; preserve identity, credentials, SIM, installed firmware and historical operational context; determine whether supporting local programming software is needed; physical hardware responsibilities remain CPO-managed | ☐ |
-| C-04 | Implement Admin-controlled device provisioning and deployment tooling | The CPO can independently manage the D-010/D-011 Device lifecycle through the approved Admin inventory and assignment workflow without development-agent intervention or manual engineering commands; implementation may be staged and physical hardware operations remain CPO-managed | ☐ |
+| C-03 | Establish deterministic software-controlled device provisioning architecture | Define the D-010/D-011 Admin workflow and validation for the full Device lifecycle, including Customer-independent redeployment through internal inventory; preserve identity, credentials, SIM, installed firmware and historical operational context; separate release engineering, one-time local setup, existing Device Provisioning, routine hardwired programming and OTA deployment; physical hardware responsibilities remain CPO-managed | ☐ |
+| C-04 | Implement Admin-controlled device provisioning and deployment tooling | Retain existing Device Provisioning and lifecycle capabilities. After one-time workstation setup, let the CPO repeatedly select an approved release and Device in Admin and initiate OTA or hardwired deployment without development-agent intervention, routine terminal commands, firmware rebuilds, or manual artifact/credential-file handling. Initial hardwired installation uses Provision Device output; later hardwired updates preserve protected identity; existing OTA deployment remains functional. Physical hardware operations remain CPO-managed | ☐ |
 | C-05 | Complete remaining Admin provisioning capabilities | Target-state coverage, including Customer-independent Device inventory and redeployment, achieved or formally staged by CPO decision | ☐ |
 | C-06 | Resolve demonstrated frontend modularity defects | Shared functionality and Customer context correctly owned | ☐ |
 | C-07 | Resolve demonstrated backend modularity defects | Responsibilities and shared logic appropriately separated | ☐ |
@@ -962,7 +964,7 @@ A review area shall not be marked Done merely because its outstanding work has b
 
 # **10\. Initial Development Increment Sequence**
 
-The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is complete following reviewed production release and Placeholder Hills technical qualification on 2026-12-03. INC-05 remains the next planned increment and has not commenced.
+The sequence below is the agreed planning baseline, not a separate completion register. Roadmap task checkboxes and completion conditions in Section 8 are the authoritative record of task completion. INC-00 is complete with this accepted Version 1.0 alignment. INC-01 and INC-02 are complete; INC-03 was formally accepted by the CPO and is complete without application changes. INC-04 is complete following reviewed production release and Placeholder Hills technical qualification on 2026-12-03. INC-05 is now in software implementation and local validation; physical qualification and release activities remain outstanding under their established controls.
 
 | Increment | Objective | Priority | Roadmap references |
 | ----- | ----- | ----- | ----- |

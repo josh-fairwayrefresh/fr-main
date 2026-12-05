@@ -1,5 +1,64 @@
 # Deployment Guide
 
+## INC-05 hardwired deployment implementation — 2026-12-03
+
+**State:** Software implementation and non-production validation are in
+progress on the scoped branch. No workstation installation, debugger
+enumeration, physical programming, FRB-0005 operation, production mutation or
+deployment, commit, or push has occurred. B-10 and INC-05 remain incomplete
+until the applicable lifecycle, physical hardwired, and OTA regression
+qualification is accepted.
+
+The Admin Firmware Updates surface retains the existing OTA review/assignment
+flow and adds hardwired delivery of the exact approved release artifact.
+Authenticated Admin retrieval requires the existing publication/selectability
+gates and verifies immutable object metadata and SHA-256 before returning
+non-cacheable bytes. The local bridge independently validates image format,
+release version, SHA-256, production signer-fingerprint metadata, and—on clean
+installation—the retained commissioner's compatibility record. It does not
+replace publication-time signature verification or MCUboot's on-device
+signature validation. Initial
+installation consumes the existing Provision Device result in memory and uses
+the protected-storage commissioner. Routine updates do not erase, provision,
+commission, or handle Device credentials. The bridge keeps no persistent
+per-Device operation state or retry lockout; it prevents simultaneous
+programming in-process and reports failed or unknown outcomes explicitly.
+
+The one-time macOS installer pins its current Python executable, exact
+`probe-rs`, and commissioner paths in a user-scoped LaunchAgent; it does not
+install dependencies or build firmware. Observed workstation tools are Python
+3.14.5 at `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3`,
+`probe-rs` 0.31.0 at `/Users/DuplexLoop/.cargo/bin/probe-rs`, and installed
+NCS 3.0.1 and 3.1.1 toolchains. The root manifest's legacy NCS 3.0.1 value
+does not govern the current builder, which explicitly requires NCS 3.1.1.
+This configuration discrepancy is documented below; it is not a build
+blocker. No firmware build was required or performed for this software
+increment.
+
+The OTA service remains authoritative for actual-running firmware confirmation
+through its existing authenticated, sequence-protected firmware report.
+Admin displays and preserves any current OTA assignment while allowing
+hardwired programming; physical programming does not cancel or alter that
+assignment, and a later autonomous OTA check may still deliver its target.
+Physical read-back success is reported separately and is not boot confirmation.
+
+The root `west.yml` remains a legacy manifest pinning NCS 3.0.1 and an nRF9160
+example path. The current builders select the installed NCS 3.1.1 workspace
+and invoke its `west build`; they do not consume the repository manifest.
+Retained build and release evidence records NCS 3.1.1. This stale manifest is
+not a blocker for the established builder. Its removal or correction, and
+alignment of editor configuration, belong in a separately authorized firmware
+development-architecture change; INC-05 does not alter firmware configuration
+or build firmware.
+
+The current source tests cover hardwired initial/update command sequencing,
+credential separation, release integrity, loopback-only service setup,
+durable unresolved-operation locking, and the D-011 inventory request
+boundary. Local test results do not establish workstation installation,
+physical success, Placeholder Hills operational qualification, FRB-0005 OTA
+regression, or production readiness. Preserve Monarch Bay and all production
+operations; do not infer physical qualification from software evidence.
+
 ## Daily BevCart Reports — prepared release
 
 **Status:** source-integrated into `main` through PR #44. Source commit
