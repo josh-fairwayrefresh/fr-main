@@ -8,7 +8,7 @@
  **Accountable Owner:** Lead Architect  
  **Product Authority:** CPO  
  **Implementation Lead:** VSC  
- **Status:** Accepted working reference; INC-01, INC-02, INC-03, and INC-04 are complete. The CPO accepted the INC-04 Admin refinements and delegated technical acceptance to the Lead Architect. Placeholder Hills technical qualification and the final Restaurant Menu navigation correction were completed and verified in production on 2026-12-03. INC-05 software implementation and local validation are in progress on the scoped branch; workstation installation, physical programming, FRB-0005 operation, production mutation/deployment, and repository publication have not occurred.
+ **Status:** Accepted working reference; INC-01, INC-02, INC-03, and INC-04 are complete. The CPO accepted the INC-04 Admin refinements and delegated technical acceptance to the Lead Architect. Placeholder Hills technical qualification and the final Restaurant Menu navigation correction were completed and verified in production on 2026-12-03. INC-05 software correction and local validation are complete on the scoped branch; [draft PR #60](https://github.com/josh-fairwayrefresh/fr-main/pull/60) is open for independent Architect review. Workstation installation, physical programming, FRB-0005 operation, and production mutation/deployment have not occurred.
 
 ---
 

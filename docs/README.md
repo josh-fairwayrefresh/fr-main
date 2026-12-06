@@ -159,10 +159,11 @@ is not a preservation requirement; B-06 acceptance remains valid and its
 accepted qualification was not repeated. The Cart UI requires a separate
 Course sign-in; no Course credentials or synthetic inventory were used. B-12
 and INC-04 are complete under the CPO-delegated technical acceptance. No
-production data was changed. INC-05 software implementation and local
-validation are in progress on the scoped branch; no workstation installation,
+production data was changed. INC-05 software correction and local validation
+are complete on the scoped branch; [draft PR #60](https://github.com/josh-fairwayrefresh/fr-main/pull/60)
+is open for independent Architect review. No workstation installation,
 physical programming, FRB-0005 operation, production mutation/deployment, or
-repository publication has occurred. See the [INC-05 implementation state](DEPLOYMENT_GUIDE.md#inc-05-hardwired-deployment-implementation--2026-12-03)
+merge has occurred. See the [INC-05 implementation state](DEPLOYMENT_GUIDE.md#inc-05-hardwired-deployment-implementation--2026-12-03)
 and [final INC-04 release and closure record](DEPLOYMENT_GUIDE.md#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03).
 
 The source-derived capability inventory, Customer configuration and

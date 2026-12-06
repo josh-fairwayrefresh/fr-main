@@ -2,12 +2,13 @@
 
 ## INC-05 hardwired deployment implementation — 2026-12-03
 
-**State:** Software implementation and non-production validation are in
-progress on the scoped branch. No workstation installation, debugger
-enumeration, physical programming, FRB-0005 operation, production mutation or
-deployment, commit, or push has occurred. B-10 and INC-05 remain incomplete
-until the applicable lifecycle, physical hardwired, and OTA regression
-qualification is accepted.
+**State:** Software correction and non-production validation are complete on
+the scoped branch. [Draft PR #60](https://github.com/josh-fairwayrefresh/fr-main/pull/60)
+is open for independent Architect review. No workstation installation,
+debugger enumeration, physical programming, FRB-0005 operation, production
+mutation or deployment has occurred. B-10 and INC-05 remain incomplete until
+the applicable lifecycle, physical hardwired, and OTA regression qualification
+is accepted.
 
 The Admin Firmware Updates surface retains the existing OTA review/assignment
 flow and adds hardwired delivery of the exact approved release artifact.
