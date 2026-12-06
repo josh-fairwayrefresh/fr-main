@@ -31,7 +31,17 @@ export async function adminRequest(user, apiBaseUrl, path, options = {}) {
     error.details = failure.details;
     throw error;
   }
-  return responseType === 'blob' ? response.blob() : response.json();
+  if (responseType === 'blob') return response.blob();
+  if (responseType === 'firmware') {
+    return {
+      bytes: new Uint8Array(await response.arrayBuffer()),
+      releaseId: response.headers.get('X-Fairway-Release-Id'),
+      sha256: response.headers.get('X-Fairway-Release-Sha256'),
+      signingFingerprint: response.headers.get('X-Fairway-Signing-Fingerprint'),
+      programmingCompatibility: response.headers.get('X-Fairway-Programming-Compatibility'),
+    };
+  }
+  return response.json();
 }
 
 export function downloadBlob(blob, filename) {

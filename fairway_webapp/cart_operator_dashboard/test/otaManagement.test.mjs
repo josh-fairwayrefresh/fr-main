@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { buildDeviceTree, groupSelection, toggleDevices, formatWindow } from '../src/admin/otaModel.mjs';
+import {
+  buildDeviceTree, groupSelection, toggleDevices, formatWindow, bytesToBase64,
+} from '../src/admin/otaModel.mjs';
 
 const fleet = {
   customers: [
@@ -48,8 +50,8 @@ test('window display retains authoritative UTC and correct local DST abbreviatio
 
 test('CPO dashboard contains no engineering publication inputs or arbitrary date/time controls', async () => {
   const source = await readFile(new URL('../src/admin/OtaManagement.jsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /type="file"|datetime-local|artifact_base64|MCUboot|manifestFile|Publish release/);
-  assert.match(source, /Approved Firmware Updates/);
+  assert.doesNotMatch(source, /type="file"|datetime-local|MCUboot|manifestFile|Publish release/);
+  assert.match(source, /Firmware Updates/);
   assert.match(source, /Select Devices/);
   assert.match(source, /assignment-reviews/);
   assert.match(source, /indeterminate = state.partial/);
@@ -57,6 +59,29 @@ test('CPO dashboard contains no engineering publication inputs or arbitrary date
   assert.match(source, /release\.release_id !== 'OTA-0\.1'/);
   assert.match(source, /headquarters time: America\/Los_Angeles/);
   assert.doesNotMatch(source, /awaits CPO confirmation|working assumption/);
+});
+
+test('hardwired programming consumes only the exact approved artifact and keeps Admin credentials out of the bridge', async () => {
+  const source = await readFile(new URL('../src/admin/OtaManagement.jsx', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/admin/AdminApp.jsx', import.meta.url), 'utf8');
+  assert.match(source, /responseType: 'firmware'/);
+  assert.match(source, /artifact\.releaseId !== release\.release_id/);
+  assert.match(source, /artifact\.sha256 !== release\.sha256/);
+  assert.match(source, /artifact\.signingFingerprint !== release\.provenance\?\.signing_fingerprint/);
+  assert.match(source, /artifact_base64: bytesToBase64\(artifact\.bytes\)/);
+  assert.match(source, /PROGRAMMING_BRIDGE = 'http:\/\/127\.0\.0\.1:8765'/);
+  assert.match(source, /mode: initialInstall \? 'initialize' : 'update'/);
+  assert.match(source, /one_time_credential: provisioningCredential\.one_time_credential/);
+  assert.match(source, /physical programming does not cancel or alter it/);
+  assert.match(source, /An OTA assignment remains active and unchanged; physical programming does not cancel or alter it/);
+  assert.match(source, /disabled=\{busy \|\| !loaded \|\| !bridgeReady \|\| !release \|\| selected\.size !== 1\}/);
+  assert.doesNotMatch(source, /blockedDeviceId|Do not retry|device_state_unresolved/);
+  assert.match(app, /onProgram=\{\(value\) => \{ setProvisioningCredential\(value\); setSection\('ota'\); \}\}/);
+});
+
+test('artifact byte conversion is exact for payloads spanning multiple chunks', () => {
+  const bytes = Uint8Array.from({ length: 0x8001 }, (_, index) => index % 256);
+  assert.equal(bytesToBase64(bytes), Buffer.from(bytes).toString('base64'));
 });
 
 test('OTA collections including reviews and token grants remain server-only under the deployed rules source', async () => {

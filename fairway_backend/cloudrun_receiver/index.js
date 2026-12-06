@@ -408,6 +408,14 @@ function createFairwayHandlers(db, {
       return res.status(400).send('Unknown event\n');
     }
 
+    if (eventType === EVENT_TYPES.BUTTON_PRESS && device.state !== 'deployed') {
+      console.warn('Rejected operational request from a non-deployed device:', {
+        device_id: deviceId,
+        state: device.state,
+      });
+      return res.status(403).send('Device is not deployed\n');
+    }
+
     let serviceGroup;
     try {
       serviceGroup = resolveServiceGroup(device.service_group);
@@ -1685,6 +1693,25 @@ function createFairwayHandlers(db, {
     try {
       if (req.method === 'GET' && path === '/api/v1/admin/ota/releases') {
         return res.status(200).json({ releases: await otaService.listReleases() });
+      }
+      const physicalArtifactMatch = path.match(
+        /^\/api\/v1\/admin\/ota\/releases\/([^/]+)\/physical-artifact$/
+      );
+      if (req.method === 'GET' && physicalArtifactMatch) {
+        const { release, artifact, programmingCompatibility } = await otaService.getAdminPhysicalArtifact(
+          decodeURIComponent(physicalArtifactMatch[1])
+        );
+        res.set('Content-Type', 'application/octet-stream');
+        res.set('Content-Length', String(artifact.length));
+        res.set('Cache-Control', 'private, no-store');
+        res.set('X-Fairway-Release-Id', release.release_id);
+        res.set('X-Fairway-Release-Sha256', release.sha256);
+        res.set('X-Fairway-Signing-Fingerprint', release.provenance?.signing_fingerprint || '');
+        res.set('X-Fairway-Programming-Compatibility', programmingCompatibility);
+        res.set('Access-Control-Expose-Headers',
+          'X-Fairway-Release-Id, X-Fairway-Release-Sha256, X-Fairway-Signing-Fingerprint, '
+          + 'X-Fairway-Programming-Compatibility');
+        return res.status(200).send(artifact);
       }
       if (req.method === 'POST' && path === '/api/v1/admin/ota/releases') {
         return res.status(201).json(await otaService.registerRelease(req.body, admin.uid));

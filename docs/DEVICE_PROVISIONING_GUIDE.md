@@ -940,20 +940,46 @@ Device lifecycle and assignment remain separately represented in the registry; d
 
 ## Future work
 
-The CPO-approved D-010/D-011 target is an Admin-controlled operating model
-that allows the CPO to provision, deploy, assign, update and manage Devices
-after engineering releases tested and approved firmware, including return to
-Fairway Refresh internal inventory, reassignment to another Customer, and
-retirement through the existing inventory and assignment architecture. The
-Device identity, SIM registration, credentials, installed firmware,
+INC-05 implements the approved D-010/D-011 target by retaining this existing
+Provision Device and fleet-lifecycle workflow and adding hardwired programming
+beside the existing OTA deployment capability. Initial installation starts
+from Provision Device's one-time credential result and reuses the retained
+protected-storage USB commissioner; subsequent hardwired updates use the exact
+approved signed artifact and preserve protected identity without repeating
+provisioning or commissioning. A one-time macOS setup utility pins the
+installed Python and `probe-rs` executable paths and the validated commissioning
+package in a user-scoped LaunchAgent. Setup requires Python 3.9 or later and
+the validated `probe-rs` 0.31.0; it does not install or upgrade tools.
+The one-time setup entry point is
+`python3 scripts/install_device_programming_bridge.py`; the LaunchAgent starts
+the bridge at login for routine Admin use.
+
+The bridge retrieves no artifact itself: authenticated Admin obtains the currently selectable release, verifies
+release identity, digest, signing-fingerprint and compatibility metadata,
+then transfers the exact bytes to loopback. The bridge independently checks
+the signed-image header, digest, version, signer-fingerprint metadata and
+initialization compatibility. It does not replace publication-time signature
+verification or MCUboot's on-device signature validation. Routine
+programming does not accept or persist a Device credential. Admin displays and
+preserves an active OTA assignment while allowing hardwired programming; the
+physical operation does not cancel or alter OTA scheduling, so a later
+autonomous check may still deliver its target. The backend's existing
+authenticated, sequence-protected running-firmware report remains authoritative
+for the version actually running after reboot; local read-back success is not
+represented as boot confirmation. Programming failures are reported without a
+persistent per-Device lockout or exceptional recovery workflow; only
+simultaneous operations are prevented.
+
+The software implementation and mocked/local validation do not establish
+workstation installation, physical programming, OTA regression on FRB-0005,
+or end-to-end D-011 lifecycle qualification. Those remain outstanding under
+INC-05. Device identity, SIM registration, credentials, installed firmware,
 maintenance history, and historical operational Customer associations remain
 intact through reassignment; current assignment governs access and request
 routing, and an inventory Device cannot create an operational request against
 its former Customer. Customer reassignment alone does not require routine
-reprovisioning, credential regeneration, or firmware flashing. The complete
-lifecycle remains future work for INC-05 and is not yet end-to-end qualified.
-That increment will determine whether supporting local programming software
-is needed. The CPO retains physical hardware responsibilities.
+reprovisioning, credential regeneration, or firmware flashing. The CPO retains
+physical hardware responsibilities.
 
 Manufacturing serialization, credential revocation and broader compromise
 policy, and secure secret-delivery policy remain deferred items in

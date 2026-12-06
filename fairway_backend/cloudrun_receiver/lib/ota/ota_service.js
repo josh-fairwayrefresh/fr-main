@@ -2,7 +2,9 @@
 
 const crypto = require('crypto');
 const { ACCEPTED_RELEASES, PRODUCTION_FINGERPRINT } = require('./accepted_releases');
-const { PUBLICATION_APPROVALS, RELEASE_BLOCKERS, publicationEligible } = require('./publication_policy');
+const {
+  PUBLICATION_APPROVALS, RELEASE_BLOCKERS, USB_COMMISSIONING_COMPATIBILITY, publicationEligible,
+} = require('./publication_policy');
 const { createFleetAuthorization, HEADQUARTERS_TIME_ZONE } = require('./fleet_authorization');
 
 const HARDWARE_ID = 'circuitdojo_feather_nrf9151@1/nrf9151/ns';
@@ -258,6 +260,7 @@ function createOtaService(db, {
       }
       return {
         ...doc.data(), release_id: doc.id, assignable,
+        programming_compatibility: assignable ? USB_COMMISSIONING_COMPATIBILITY : null,
         approval_status: assignable ? 'Approved and published' : 'Release unavailable or publication prerequisites incomplete',
       };
     }));
@@ -648,6 +651,50 @@ function createOtaService(db, {
     return artifactStore.createReadStream(objectPath, options);
   }
 
+  async function getAdminPhysicalArtifact(releaseId) {
+    requireArtifactDelivery();
+    requireArtifactStore();
+    if (typeof releaseId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$/.test(releaseId)) {
+      throw new OtaError('release_unavailable', 'Choose an approved published firmware release.', 404);
+    }
+    const releaseSnap = await releases.doc(releaseId).get();
+    if (!releaseSnap.exists) {
+      throw new OtaError('release_unavailable', 'Choose an approved published firmware release.', 404);
+    }
+    const release = releaseSnap.data();
+    await fleet.requireSelectableRelease(releaseId, release, (ref) => ref.get());
+    const expectedPath = `ota/releases/${releaseId}/${release.sha256}.bin`;
+    if (release.object_path !== expectedPath
+        || !Number.isSafeInteger(release.size_bytes)
+        || release.size_bytes < 32 || release.size_bytes > MAX_SIGNED_IMAGE_BYTES) {
+      throw new OtaError('artifact_unavailable', 'The approved artifact metadata is invalid.', 409);
+    }
+    const metadata = await artifactStore.getMetadata(expectedPath);
+    if (Number(metadata.size) !== release.size_bytes
+        || metadata.metadata?.release_id !== releaseId
+        || metadata.metadata?.sha256 !== release.sha256) {
+      throw new OtaError('artifact_unavailable', 'The stored artifact does not match the approved release.', 409);
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of artifactStore.createReadStream(expectedPath, {
+      start: 0, end: release.size_bytes - 1,
+    })) {
+      size += chunk.length;
+      if (size > release.size_bytes) {
+        throw new OtaError('artifact_unavailable', 'The stored artifact size is invalid.', 409);
+      }
+      chunks.push(chunk);
+    }
+    const artifact = Buffer.concat(chunks);
+    const digest = crypto.createHash('sha256').update(artifact).digest('hex');
+    if (artifact.length !== release.size_bytes || digest !== release.sha256) {
+      artifact.fill(0);
+      throw new OtaError('artifact_unavailable', 'The stored artifact failed integrity verification.', 409);
+    }
+    return { release, artifact, programmingCompatibility: USB_COMMISSIONING_COMPATIBILITY };
+  }
+
   return {
     assignRelease,
     listFleet: fleet.listFleet,
@@ -655,6 +702,7 @@ function createOtaService(db, {
     confirmAssignment: fleet.confirm,
     checkForUpdate,
     getAuthorizedArtifact,
+    getAdminPhysicalArtifact,
     getNextCheck,
     listDeployments,
     listReleases,

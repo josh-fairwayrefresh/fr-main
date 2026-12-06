@@ -159,8 +159,12 @@ is not a preservation requirement; B-06 acceptance remains valid and its
 accepted qualification was not repeated. The Cart UI requires a separate
 Course sign-in; no Course credentials or synthetic inventory were used. B-12
 and INC-04 are complete under the CPO-delegated technical acceptance. No
-production data was changed, and INC-05 has not commenced; see the [final
-release and closure record](DEPLOYMENT_GUIDE.md#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03).
+production data was changed. INC-05 software correction and local validation
+are complete on the scoped branch; [draft PR #60](https://github.com/josh-fairwayrefresh/fr-main/pull/60)
+is open for independent Architect review. No workstation installation,
+physical programming, FRB-0005 operation, production mutation/deployment, or
+merge has occurred. See the [INC-05 implementation state](DEPLOYMENT_GUIDE.md#inc-05-hardwired-deployment-implementation--2026-12-03)
+and [final INC-04 release and closure record](DEPLOYMENT_GUIDE.md#inc-04-restaurant-menu-close-navigation-production-release-and-closure-2026-12-03).
 
 The source-derived capability inventory, Customer configuration and
 provisioning map, Admin coverage assessment, and transferability evidence are
@@ -173,8 +177,10 @@ roadmap completion record.
 The CPO-approved D-011 device lifecycle decision adds Customer-independent
 return to Fairway Refresh inventory and redeployment through the existing
 assignment architecture. Its full lifecycle and operational-request denial
-invariants are assigned to INC-05; the current implementation evidence and
-qualification boundary are recorded in the capability register and
+invariants are assigned to INC-05. The stale-assignment operational-request
+boundary correction is implemented and software-tested; full lifecycle
+qualification remains outstanding. Current evidence and boundaries are
+recorded in the capability register and
 [Device Provisioning Guide](DEVICE_PROVISIONING_GUIDE.md#future-work).
 
 ## Historical Release Summaries

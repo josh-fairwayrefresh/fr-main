@@ -84,6 +84,10 @@
 .a-ota-check { display: flex; align-items: center; gap: 8px; min-height: 36px; overflow-wrap: anywhere; }
 .a-ota-check input { flex: 0 0 18px; width: 18px; height: 18px; }
 .a-ota-review { margin-top: 20px; }
+.a-ota-delivery { margin: 0; padding: 10px 12px; border: 1px solid var(--a-border); display: flex; flex-wrap: wrap; gap: 14px; }
+.a-ota-delivery legend { padding: 0 5px; font-size: 11px; font-weight: 800; }
+.a-ota-delivery label { display: flex; align-items: center; gap: 7px; }
+.a-ota-delivery input { width: 16px; min-height: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--a-green); }
 .a-ota-review li, .a-ota-ids { overflow-wrap: anywhere; }
 .a-ota-review .a-ota-confirm { margin: 18px 0; }
 @media (max-width: 760px) {
